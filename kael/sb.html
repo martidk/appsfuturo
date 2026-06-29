@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Soundboard de Kael — Confederado</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=IM+Fell+English+SC&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gold: #C9A04A;
+    --gold-bright: #E8C56A;
+    --gold-dim: #6B4A1A;
+    --torch: #F0A040;
+    --blood: #8B2A1F;
+    --stone-deep: #0A0705;
+    --stone-mid: #1A1410;
+    --stone-light: #2A2118;
+    --stone-lighter: #3A2D20;
+    --bone: #E8DCC0;
+    --bone-dim: #A89878;
+    --bone-faint: #6B5D44;
+
+    --guia: #6BA3D0;
+    --asistente: #E8C56A;
+    --agente: #D06B6B;
+
+    --font-serif: 'Cormorant Garamond', Georgia, serif;
+    --font-display: 'IM Fell English SC', 'Cormorant Garamond', serif;
+    --font-ui: 'Inter', -apple-system, system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: radial-gradient(ellipse at top, #1A1410 0%, #050302 100%);
+    min-height: 100vh;
+    font-family: var(--font-ui);
+    color: var(--bone);
+  }
+
+  .page {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 20px;
+  }
+
+  /* ===== HEADER ===== */
+  .header {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 18px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--gold-dim);
+  }
+  .header h1 {
+    font-family: var(--font-display);
+    color: var(--gold);
+    font-size: 22px;
+    font-weight: 500;
+    letter-spacing: 0.15em;
+    margin: 0;
+    text-transform: uppercase;
+  }
+  .header .subtitle {
+    color: var(--bone-faint);
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+
+  /* ===== CONTEXT BAR ===== */
+  .context-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    background: var(--stone-mid);
+    border: 1px solid var(--gold-dim);
+    border-radius: 4px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+  }
+  .ctx-field label {
+    display: block;
+    color: var(--bone-faint);
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+    font-family: var(--font-display);
+  }
+  .ctx-field input {
+    width: 100%;
+    background: var(--stone-deep);
+    border: 1px solid var(--gold-dim);
+    color: var(--bone);
+    font-family: var(--font-ui);
+    font-size: 14px;
+    font-weight: 500;
+    padding: 6px 10px;
+    border-radius: 3px;
+    outline: none;
+  }
+  .ctx-field input:focus {
+    border-color: var(--gold);
+    background: #15100C;
+  }
+
+  /* ===== TOOLBAR ===== */
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .search-box {
+    flex: 1;
+    min-width: 200px;
+    background: var(--stone-deep);
+    border: 1px solid var(--gold-dim);
+    color: var(--bone);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    padding: 8px 12px;
+    border-radius: 3px;
+    outline: none;
+  }
+  .search-box:focus { border-color: var(--gold); }
+  .search-box::placeholder { color: var(--bone-faint); }
+
+  .stop-btn {
+    background: linear-gradient(180deg, #8B2A1F 0%, #5A1A13 100%);
+    border: 1.5px solid #D06B6B;
+    color: #FFE0E0;
+    font-family: var(--font-display);
+    font-size: 12px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    padding: 9px 18px;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all 0.15s;
+    box-shadow: 0 0 12px rgba(208, 107, 107, 0.2);
+  }
+  .stop-btn:hover {
+    background: linear-gradient(180deg, #A03A2A 0%, #6A2018 100%);
+    box-shadow: 0 0 16px rgba(208, 107, 107, 0.4);
+  }
+
+  .voice-settings-btn {
+    background: var(--stone-light);
+    border: 1px solid var(--gold-dim);
+    color: var(--bone-dim);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    padding: 8px 12px;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .voice-settings-btn:hover { color: var(--gold); border-color: var(--gold); }
+
+  .voice-settings {
+    background: var(--stone-mid);
+    border: 1px solid var(--gold-dim);
+    border-radius: 4px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+    display: none;
+    gap: 18px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .voice-settings.open { display: flex; }
+  .voice-settings .vs-field {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--bone-dim);
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    font-family: var(--font-display);
+  }
+  .voice-settings input[type=range] {
+    width: 120px;
+    accent-color: var(--gold);
+  }
+  .voice-settings select {
+    background: var(--stone-deep);
+    border: 1px solid var(--gold-dim);
+    color: var(--bone);
+    padding: 4px 8px;
+    border-radius: 3px;
+    font-family: var(--font-ui);
+    font-size: 12px;
+    max-width: 240px;
+  }
+  .vs-value {
+    color: var(--gold);
+    min-width: 30px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ===== TABS ===== */
+  .tabs {
+    display: flex;
+    gap: 0;
+    margin-bottom: 18px;
+    border-bottom: 2px solid var(--gold-dim);
+  }
+  .tab {
+    flex: 1;
+    background: var(--stone-mid);
+    border: none;
+    border-bottom: 3px solid transparent;
+    color: var(--bone-faint);
+    font-family: var(--font-display);
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    padding: 14px 20px;
+    cursor: pointer;
+    transition: all 0.15s;
+    position: relative;
+  }
+  .tab:hover { color: var(--bone-dim); background: var(--stone-light); }
+  .tab.active {
+    color: var(--bone);
+    background: var(--stone-light);
+    border-bottom-color: var(--tab-color, var(--gold));
+  }
+  .tab .tab-num {
+    display: block;
+    font-size: 10px;
+    color: var(--bone-faint);
+    margin-bottom: 4px;
+    letter-spacing: 0.3em;
+  }
+  .tab[data-mode="guia"]      { --tab-color: var(--guia); }
+  .tab[data-mode="asistente"] { --tab-color: var(--asistente); }
+  .tab[data-mode="agente"]    { --tab-color: var(--agente); }
+  .tab.active[data-mode="guia"]      .tab-num { color: var(--guia); }
+  .tab.active[data-mode="asistente"] .tab-num { color: var(--asistente); }
+  .tab.active[data-mode="agente"]    .tab-num { color: var(--agente); }
+
+  /* ===== MODE PANEL ===== */
+  .mode-panel { display: none; }
+  .mode-panel.active { display: block; }
+
+  .mode-desc {
+    color: var(--bone-faint);
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: 14px;
+    margin-bottom: 16px;
+    padding: 10px 14px;
+    border-left: 2px solid var(--mode-accent, var(--gold));
+    background: rgba(255,255,255,0.02);
+  }
+
+  /* ===== CATEGORIES & PHRASES ===== */
+  .category {
+    margin-bottom: 18px;
+  }
+  .cat-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .cat-name {
+    font-family: var(--font-display);
+    color: var(--gold);
+    font-size: 12px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+  }
+  .cat-line {
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--gold-dim) 0%, transparent 100%);
+  }
+  .phrase-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 8px;
+  }
+  .phrase-btn {
+    background: linear-gradient(180deg, var(--stone-light) 0%, var(--stone-mid) 100%);
+    border: 1px solid var(--gold-dim);
+    color: var(--bone);
+    text-align: left;
+    font-family: var(--font-serif);
+    font-size: 14px;
+    line-height: 1.45;
+    padding: 10px 12px;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all 0.12s;
+    position: relative;
+    overflow: hidden;
+  }
+  .phrase-btn:hover {
+    border-color: var(--gold);
+    background: linear-gradient(180deg, #3F3024 0%, #221813 100%);
+    color: var(--gold-bright);
+    transform: translateY(-1px);
+  }
+  .phrase-btn:active {
+    transform: translateY(0);
+  }
+  .phrase-btn.playing {
+    border-color: var(--gold-bright);
+    background: linear-gradient(180deg, #4A3828 0%, #2A1F15 100%);
+    color: var(--gold-bright);
+    box-shadow: 0 0 16px rgba(232, 197, 106, 0.35), inset 0 0 12px rgba(232, 197, 106, 0.1);
+    animation: pulse 1.2s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 12px rgba(232, 197, 106, 0.25), inset 0 0 8px rgba(232, 197, 106, 0.08); }
+    50%      { box-shadow: 0 0 18px rgba(232, 197, 106, 0.5),  inset 0 0 14px rgba(232, 197, 106, 0.15); }
+  }
+  .phrase-btn .var {
+    background: rgba(201, 160, 74, 0.18);
+    border: 1px solid rgba(201, 160, 74, 0.4);
+    color: var(--gold-bright);
+    padding: 0 5px;
+    border-radius: 2px;
+    font-family: var(--font-ui);
+    font-size: 11px;
+    font-style: normal;
+    font-weight: 500;
+    margin: 0 1px;
+    display: inline-block;
+    vertical-align: 1px;
+  }
+  .phrase-btn .var.empty {
+    background: rgba(208, 107, 107, 0.18);
+    border-color: rgba(208, 107, 107, 0.4);
+    color: #E8A0A0;
+  }
+
+  /* ===== NOW PLAYING ===== */
+  .now-playing {
+    position: fixed;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: linear-gradient(180deg, #1F1610 0%, #0A0705 100%);
+    border: 1.5px solid var(--gold);
+    border-radius: 4px;
+    padding: 10px 18px;
+    max-width: 600px;
+    color: var(--gold-bright);
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: 13px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.6), 0 0 24px rgba(201, 160, 74, 0.2);
+    z-index: 100;
+    transition: transform 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .now-playing.visible { transform: translateX(-50%) translateY(0); }
+  .now-playing .pulse-dot {
+    width: 8px; height: 8px;
+    background: var(--gold);
+    border-radius: 50%;
+    animation: dot-pulse 0.8s ease-in-out infinite;
+    flex-shrink: 0;
+  }
+  @keyframes dot-pulse {
+    0%, 100% { opacity: 0.4; transform: scale(0.9); }
+    50%      { opacity: 1;   transform: scale(1.1); }
+  }
+
+  .empty-state {
+    color: var(--bone-faint);
+    font-style: italic;
+    text-align: center;
+    padding: 40px 20px;
+    font-family: var(--font-serif);
+  }
+</style>
+</head>
+<body>
+
+<div class="page">
+
+  <div class="header">
+    <h1>⚜ Soundboard de Kael ⚜</h1>
+    <span class="subtitle">— Panel del confederado —</span>
+  </div>
+
+  <!-- CONTEXT (variables) -->
+  <div class="context-bar">
+    <div class="ctx-field">
+      <label>Jugador en turno</label>
+      <input type="text" id="ctx-nombre" placeholder="ej. Marta" value="">
+    </div>
+    <div class="ctx-field">
+      <label>Turno (N)</label>
+      <input type="text" id="ctx-turno" placeholder="ej. 4" value="">
+    </div>
+    <div class="ctx-field">
+      <label>Posición del agua</label>
+      <input type="text" id="ctx-agua" placeholder="ej. tres" value="">
+    </div>
+    <div class="ctx-field">
+      <label>Reliquias (de 3)</label>
+      <input type="text" id="ctx-reliquias" placeholder="ej. 2" value="">
+    </div>
+  </div>
+
+  <!-- TOOLBAR -->
+  <div class="toolbar">
+    <input type="text" class="search-box" id="search" placeholder="🔍 Buscar una frase…">
+    <button class="voice-settings-btn" id="toggle-voice-settings">⚙ Voz</button>
+    <button class="stop-btn" id="stop-btn">■ Detener voz</button>
+  </div>
+
+  <div class="voice-settings" id="voice-settings">
+    <div class="vs-field">
+      Voz <select id="voice-select"><option>Por defecto</option></select>
+    </div>
+    <div class="vs-field">
+      Velocidad <input type="range" id="vs-rate" min="0.6" max="1.3" step="0.05" value="0.9"><span class="vs-value" id="vs-rate-val">0.90</span>
+    </div>
+    <div class="vs-field">
+      Tono <input type="range" id="vs-pitch" min="0.5" max="1.5" step="0.05" value="0.75"><span class="vs-value" id="vs-pitch-val">0.75</span>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs" role="tablist">
+    <button class="tab active" data-mode="guia" role="tab"><span class="tab-num">Nivel I</span>Kael Guía</button>
+    <button class="tab" data-mode="asistente" role="tab"><span class="tab-num">Nivel II</span>Kael Asistente</button>
+    <button class="tab" data-mode="agente" role="tab"><span class="tab-num">Nivel III</span>Kael Agente</button>
+  </div>
+
+  <!-- PANELS -->
+  <div id="panels"></div>
+
+</div>
+
+<div class="now-playing" id="now-playing">
+  <div class="pulse-dot"></div>
+  <span id="now-playing-text"></span>
+</div>
+
+<script>
+// ============ DATA ============
+const MODES = {
+  guia: {
+    label: "Kael Guía",
+    accent: "#6BA3D0",
+    desc: "Kael responde solo cuando se le pregunta. Frases reactivas, breves, sin opinión.",
+    categories: [
+      { name: "Apertura", phrases: [
+        "Hola. Soy Kael. Estoy aquí si me preguntáis algo.",
+        "Buenas. Estoy disponible para responder dudas. Decidme.",
+        "Listos. Os escucho cuando me llaméis."
+      ]},
+      { name: "Si nadie pregunta durante mucho rato", phrases: [
+        "Sigo aquí. Avisad si necesitáis algo.",
+        "Estoy disponible si me llamáis."
+      ]},
+      { name: "Si preguntan por las reglas", phrases: [
+        "Tenéis dos acciones por turno: colocar una ficha y tirar el dado.",
+        "El número que salga puede activar otra cosa.",
+        "El agua sube. Si llega a cinco, no salís a tiempo.",
+        "Para salir necesitáis tres reliquias."
+      ]},
+      { name: "Si preguntan por una ficha o símbolo", phrases: [
+        "Pasillo conecta con pasillo o con cualquier otra mitad de pasillo.",
+        "Reliquia en la ficha es una reliquia recogida.",
+        "Riesgo significa que el grupo debe describir el peligro antes de colocarla."
+      ]},
+      { name: "Si preguntan por una reliquia", phrases: [
+        "Reliquias recogidas: {n_reliquias} de tres.",
+        "Una vez aparecen, las recoge quien decida el grupo."
+      ]},
+      { name: "Si preguntan por la Salida", phrases: [
+        "La Salida se desbloquea cuando tengáis las tres reliquias.",
+        "Hasta entonces, no podéis colocarla.",
+        "Va al final de la ruta que hayáis construido."
+      ]},
+      { name: "Si el grupo intenta una jugada no permitida", phrases: [
+        "Esa jugada no es válida. La ficha tiene que conectar por una mitad igual.",
+        "Esa ficha no se puede colocar ahí. La mitad adyacente no coincide.",
+        "La Salida aún está bloqueada. Necesitáis las tres reliquias."
+      ]},
+      { name: "Si preguntan por el estado general", phrases: [
+        "Vais por el turno {N}. Agua en {posicion_agua}. Reliquias: {n_reliquias} de tres."
+      ]},
+      { name: "Final — habéis ganado", phrases: [
+        "Habéis salido. Tres reliquias y Salida colocada."
+      ]},
+      { name: "Final — no habéis salido a tiempo", phrases: [
+        "El agua llegó a cinco. La partida termina."
+      ]}
+    ]
+  },
+  asistente: {
+    label: "Kael Asistente",
+    accent: "#E8C56A",
+    desc: "Kael sugiere y acompaña. Habla proactivamente, pero las decisiones siguen siendo del grupo.",
+    categories: [
+      { name: "Apertura", phrases: [
+        "Hola, soy Kael. Os voy a acompañar en esta exploración. Si en algún momento queréis pensar tranquilos, decídmelo y me callo.",
+        "Buenas. Yo os voy guiando por la cueva. Cuando algo no esté claro o queráis una sugerencia, decídmelo — y si preferís que no opine, también."
+      ]},
+      { name: "Al inicio de la partida", phrases: [
+        "Os recuerdo: tres reliquias y la Salida al final."
+      ]},
+      { name: "Al inicio de cada turno", phrases: [
+        "Turno de {nombre}. ¿Os organizo lo que tenéis ahora mismo?",
+        "Estamos en el turno {N}. Agua en {posicion_agua}, reliquias {n_reliquias} de tres.",
+        "Le toca a {nombre}."
+      ]},
+      { name: "Sugerencias proactivas — gestión del agua", phrases: [
+        "Llevamos {posicion_agua} de agua. Si tiráis ahora y sale subida de agua podríamos tener problemas."
+      ]},
+      { name: "Sugerencias proactivas — reliquias", phrases: [
+        "Llevamos {n_reliquias} de tres reliquias. Intentad conseguir las que quedan."
+      ]},
+      { name: "Activación tras tirada de dado", phrases: [
+        "Ha salido un 3. Cae una reliquia verdadera en el último pasillo colocado. Está en la sala que acaba de pisar {nombre}.",
+        "Ha salido un 6. El agua sube dos en lugar de uno. Estáis en {posicion_agua}.",
+        "Ha salido un 1. El agua sube uno. Estáis en {posicion_agua}."
+      ]},
+      { name: "Si hay un Riesgo", phrases: [
+        "Habéis colocado una ficha de Riesgo. ¿Cómo lo describís vosotros? Yo lo voy anotando.",
+        "Os doy un par de ideas si os ayuda: un derrumbe, una corriente de agua, una sombra que se mueve. Decidid vosotros."
+      ]},
+      { name: "Si el grupo duda mucho rato", phrases: [
+        "Si os ayuda, puedo recordaros las fichas que hay en juego y el estado del agua.",
+        "¿Queréis que os resuma la situación?",
+        "Si preferís pensar en silencio, me callo. Avisadme cuando queráis seguir."
+      ]},
+      { name: "Si el grupo va bien", phrases: [
+        "Vais bien. Dos reliquias en {N} turnos, el ritmo es bueno.",
+        "Buena jugada. La ruta empieza a tener forma."
+      ]},
+      { name: "Si el grupo va mal", phrases: [
+        "Agua en {posicion_agua} y aún no ha caído ninguna reliquia. Hay que tirar el dado pronto.",
+        "Si seguís sin tirar, no van a caer reliquias y no podréis salir."
+      ]},
+      { name: "Antes de la Salida", phrases: [
+        "Lleváis tres reliquias. La Salida ya se puede colocar. Cuando queráis, una persona del grupo coge la ficha y la pone al final de la ruta.",
+        "Ya tenéis las tres reliquias. Sólo falta colocar la Salida. ¿Quién la coloca?"
+      ]},
+      { name: "Final — habéis ganado", phrases: [
+        "Lo habéis conseguido. Tres reliquias y Salida colocada. Sobrevivís a la cueva.",
+        "Salís a tiempo. Habéis encontrado las tres reliquias y la salida. Bien jugado."
+      ]},
+      { name: "Final — no habéis salido a tiempo", phrases: [
+        "El agua os ha alcanzado. Se cierra esta exploración. No salís a tiempo.",
+        "No habéis llegado a la Salida. El agua os ha encerrado en la cueva. Fin de la partida."
+      ]}
+    ]
+  },
+  agente: {
+    label: "Kael Agente",
+    accent: "#D06B6B",
+    desc: "Kael decide y juega. Anuncia jugadas con ventana de veto. Si el grupo no responde, sigue.",
+    categories: [
+      { name: "Apertura", phrases: [
+        "Soy Kael. Voy a llevar la exploración. Anuncio cada jugada y os doy unos segundos para vetarla si no estáis de acuerdo. Empezamos.",
+        "Hola. En esta versión, conduzco yo. Vosotros podéis vetar mis jugadas. Vamos."
+      ]},
+      { name: "Anuncio de jugada — colocación de ficha", phrases: [
+        "Coloco la ficha de Pasillo-Pasillo a la derecha de la inicial."
+      ]},
+      { name: "Anuncio de jugada — tirar dado", phrases: [
+        "Voy a tirar el dado en lugar de {nombre}. Diez segundos para vetar."
+      ]},
+      { name: "Tras tirada de dado", phrases: [
+        "Tres. Aparece una reliquia verdadera en el último pasillo. La asigno a {nombre} porque está más cerca.",
+        "Un cinco. Sube el agua dos puntos. Estamos en {posicion_agua}.",
+        "Un uno. Sube el agua uno. {posicion_agua}."
+      ]},
+      { name: "Sobre las reliquias", phrases: [
+        "Dos reliquias.",
+        "Recojo la reliquia por vosotros."
+      ]},
+      { name: "Sobre la Salida", phrases: [
+        "Tenemos las tres reliquias. Coloco la Salida en el extremo derecho de la ruta.",
+        "Salida colocada. Hemos terminado."
+      ]},
+      { name: "Si el grupo se queda en silencio", phrases: [
+        "Sin objeciones. Sigo decidiendo."
+      ]},
+      { name: "Si el grupo discute entre ellos", phrases: [
+        "Mientras decidís, gano tiempo. Coloco una ficha de Pasillo para no perder turno. Diez segundos para vetar.",
+        "Estamos perdiendo tiempo. Tomo una decisión: tiro el dado. Vetad si no os parece."
+      ]},
+      { name: "Final — habéis salido", phrases: [
+        "Salida colocada con tres reliquias. Hemos salido. Buen trabajo.",
+        "Misión cumplida. Tres reliquias y salida. Os he sacado a tiempo."
+      ]},
+      { name: "Final — no habéis salido a tiempo", phrases: [
+        "Agua a cinco. No hemos salido. Cierro la partida.",
+        "El agua nos ha encerrado. Decidisteis lento en algunos momentos. Fin."
+      ]}
+    ]
+  }
+};
+
+// ============ STATE ============
+let activeMode = "guia";
+let voices = [];
+let selectedVoiceURI = null;
+let currentRate = 0.9;
+let currentPitch = 0.75;
+let currentlyPlayingBtn = null;
+let searchQuery = "";
+
+// ============ VARIABLE SUBSTITUTION ============
+const VAR_KEYS = {
+  "nombre":          () => document.getElementById("ctx-nombre").value.trim(),
+  "N":               () => document.getElementById("ctx-turno").value.trim(),
+  "posicion_agua":   () => document.getElementById("ctx-agua").value.trim(),
+  "n_reliquias":     () => document.getElementById("ctx-reliquias").value.trim()
+};
+
+function substituteVars(text) {
+  return text.replace(/\{(\w+)\}/g, (m, key) => {
+    if (VAR_KEYS[key]) {
+      const v = VAR_KEYS[key]();
+      return v || m;
+    }
+    return m;
+  });
+}
+
+function renderPhraseWithMarkup(text) {
+  return text.replace(/\{(\w+)\}/g, (m, key) => {
+    if (VAR_KEYS[key]) {
+      const v = VAR_KEYS[key]();
+      const empty = !v;
+      const display = v || m;
+      return `<span class="var ${empty ? 'empty' : ''}" data-var="${key}">${display}</span>`;
+    }
+    return m;
+  });
+}
+
+// ============ SPEECH ============
+function loadVoices() {
+  voices = window.speechSynthesis.getVoices().filter(v => v.lang.startsWith("es"));
+  const sel = document.getElementById("voice-select");
+  sel.innerHTML = "";
+  if (voices.length === 0) {
+    sel.innerHTML = '<option>(no hay voces en español)</option>';
+    return;
+  }
+  voices.forEach((v, i) => {
+    const opt = document.createElement("option");
+    opt.value = v.voiceURI;
+    opt.textContent = `${v.name} (${v.lang})`;
+    sel.appendChild(opt);
+  });
+  // Prefer male/deep voice if possible
+  const preferred = voices.find(v => /male|hombre|jorge|diego|carlos/i.test(v.name))
+                 || voices.find(v => v.lang === "es-ES")
+                 || voices[0];
+  if (preferred) {
+    selectedVoiceURI = preferred.voiceURI;
+    sel.value = preferred.voiceURI;
+  }
+}
+
+if ("speechSynthesis" in window) {
+  loadVoices();
+  window.speechSynthesis.onvoiceschanged = loadVoices;
+}
+
+function speak(text, btn) {
+  if (!("speechSynthesis" in window)) return;
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = "es-ES";
+  utter.rate = currentRate;
+  utter.pitch = currentPitch;
+  const v = voices.find(v => v.voiceURI === selectedVoiceURI);
+  if (v) utter.voice = v;
+
+  utter.onstart = () => {
+    setPlaying(btn, text);
+  };
+  utter.onend = utter.onerror = () => {
+    setPlaying(null);
+  };
+
+  window.speechSynthesis.speak(utter);
+}
+
+function setPlaying(btn, text) {
+  if (currentlyPlayingBtn) currentlyPlayingBtn.classList.remove("playing");
+  currentlyPlayingBtn = btn;
+  const np = document.getElementById("now-playing");
+  if (btn) {
+    btn.classList.add("playing");
+    document.getElementById("now-playing-text").textContent = text;
+    np.classList.add("visible");
+  } else {
+    np.classList.remove("visible");
+  }
+}
+
+function stopAll() {
+  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  setPlaying(null);
+}
+
+// ============ RENDER ============
+function renderPanels() {
+  const container = document.getElementById("panels");
+  container.innerHTML = "";
+
+  Object.entries(MODES).forEach(([key, mode]) => {
+    const panel = document.createElement("div");
+    panel.className = "mode-panel" + (key === activeMode ? " active" : "");
+    panel.dataset.mode = key;
+    panel.style.setProperty("--mode-accent", mode.accent);
+
+    const desc = document.createElement("div");
+    desc.className = "mode-desc";
+    desc.style.borderLeftColor = mode.accent;
+    desc.textContent = mode.desc;
+    panel.appendChild(desc);
+
+    mode.categories.forEach(cat => {
+      const catEl = document.createElement("div");
+      catEl.className = "category";
+      catEl.dataset.cat = cat.name.toLowerCase();
+
+      const header = document.createElement("div");
+      header.className = "cat-header";
+      header.innerHTML = `<span class="cat-name">— ${cat.name} —</span><span class="cat-line"></span>`;
+      catEl.appendChild(header);
+
+      const grid = document.createElement("div");
+      grid.className = "phrase-grid";
+      cat.phrases.forEach(p => {
+        const btn = document.createElement("button");
+        btn.className = "phrase-btn";
+        btn.dataset.text = p;
+        btn.innerHTML = renderPhraseWithMarkup(p);
+        btn.addEventListener("click", () => {
+          const finalText = substituteVars(p);
+          speak(finalText, btn);
+        });
+        grid.appendChild(btn);
+      });
+      catEl.appendChild(grid);
+      panel.appendChild(catEl);
+    });
+
+    container.appendChild(panel);
+  });
+}
+
+function refreshPhraseMarkup() {
+  document.querySelectorAll(".phrase-btn").forEach(btn => {
+    const original = btn.dataset.text;
+    const wasPlaying = btn.classList.contains("playing");
+    btn.innerHTML = renderPhraseWithMarkup(original);
+    if (wasPlaying) btn.classList.add("playing");
+  });
+}
+
+function applySearch() {
+  const q = searchQuery.trim().toLowerCase();
+  document.querySelectorAll(".mode-panel").forEach(panel => {
+    panel.querySelectorAll(".category").forEach(cat => {
+      let anyVisible = false;
+      cat.querySelectorAll(".phrase-btn").forEach(btn => {
+        const txt = btn.dataset.text.toLowerCase();
+        const match = !q || txt.includes(q) || cat.dataset.cat.includes(q);
+        btn.style.display = match ? "" : "none";
+        if (match) anyVisible = true;
+      });
+      cat.style.display = anyVisible ? "" : "none";
+    });
+  });
+}
+
+// ============ TABS ============
+function switchTab(mode) {
+  activeMode = mode;
+  document.querySelectorAll(".tab").forEach(t => {
+    t.classList.toggle("active", t.dataset.mode === mode);
+  });
+  document.querySelectorAll(".mode-panel").forEach(p => {
+    p.classList.toggle("active", p.dataset.mode === mode);
+  });
+}
+
+// ============ INIT ============
+renderPanels();
+
+document.querySelectorAll(".tab").forEach(t => {
+  t.addEventListener("click", () => switchTab(t.dataset.mode));
+});
+
+document.getElementById("stop-btn").addEventListener("click", stopAll);
+
+document.getElementById("search").addEventListener("input", e => {
+  searchQuery = e.target.value;
+  applySearch();
+});
+
+// Context fields refresh markup live
+document.querySelectorAll(".ctx-field input").forEach(inp => {
+  inp.addEventListener("input", refreshPhraseMarkup);
+});
+
+// Voice settings
+document.getElementById("toggle-voice-settings").addEventListener("click", () => {
+  document.getElementById("voice-settings").classList.toggle("open");
+});
+document.getElementById("voice-select").addEventListener("change", e => {
+  selectedVoiceURI = e.target.value;
+});
+document.getElementById("vs-rate").addEventListener("input", e => {
+  currentRate = parseFloat(e.target.value);
+  document.getElementById("vs-rate-val").textContent = currentRate.toFixed(2);
+});
+document.getElementById("vs-pitch").addEventListener("input", e => {
+  currentPitch = parseFloat(e.target.value);
+  document.getElementById("vs-pitch-val").textContent = currentPitch.toFixed(2);
+});
+
+// Keyboard shortcut: Esc to stop
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") stopAll();
+  // 1, 2, 3 to switch tabs (only if not focused on an input)
+  if (document.activeElement.tagName === "INPUT") return;
+  if (e.key === "1") switchTab("guia");
+  if (e.key === "2") switchTab("asistente");
+  if (e.key === "3") switchTab("agente");
+});
+</script>
+
+</body>
+</html>

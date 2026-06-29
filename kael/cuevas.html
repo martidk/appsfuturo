@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Las Cuevas de Kael — Medidor de la marea</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=IM+Fell+English+SC&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --font-serif: 'Cormorant Garamond', Georgia, serif;
+    --font-display: 'IM Fell English SC', 'Cormorant Garamond', serif;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #050302;
+    min-height: 100vh;
+    font-family: var(--font-serif);
+    color: #E8DCC0;
+  }
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    box-sizing: border-box;
+  }
+  .container {
+    width: 100%;
+    max-width: 900px;
+  }
+
+  .kael-stage {
+    --gold: #C9A04A;
+    --gold-bright: #E8C56A;
+    --gold-dim: #6B4A1A;
+    --torch: #F0A040;
+    --blood: #8B2A1F;
+    --stone-deep: #0A0705;
+    --stone-mid: #1A1410;
+    --stone-light: #2A2118;
+    --water-bright: #6BB4D4;
+    --water-mid: #2D6B8F;
+    --water-deep: #0F3550;
+    --bone: #E8DCC0;
+    --bone-dim: #A89878;
+    font-family: var(--font-serif);
+    position: relative;
+    background: radial-gradient(ellipse at top, #1A1410 0%, #050302 100%);
+    border-radius: 4px;
+    overflow: hidden;
+    padding: 0;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+  }
+  .kael-stage * { box-sizing: border-box; }
+
+  .stage-frame {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 11;
+    overflow: hidden;
+  }
+
+  .vignette {
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,0.55) 75%, rgba(0,0,0,0.9) 100%);
+    pointer-events: none;
+    z-index: 30;
+  }
+
+  .stage-title {
+    position: absolute;
+    top: 18px; left: 50%;
+    transform: translateX(-50%);
+    z-index: 25;
+    text-align: center;
+    color: var(--gold);
+    text-shadow: 0 0 12px rgba(0,0,0,0.9), 0 1px 0 #000;
+    letter-spacing: 0.3em;
+    font-size: 13px;
+    text-transform: uppercase;
+    font-weight: 500;
+    pointer-events: none;
+    font-family: var(--font-display);
+  }
+  .stage-title .ornament {
+    color: var(--gold-dim);
+    font-size: 11px;
+    letter-spacing: 0.5em;
+    margin-bottom: 4px;
+  }
+
+  .status-whisper {
+    position: absolute;
+    bottom: 16px; left: 50%;
+    transform: translateX(-50%);
+    z-index: 25;
+    text-align: center;
+    width: 80%;
+    pointer-events: none;
+  }
+  .status-name {
+    color: var(--bone);
+    font-size: 28px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    text-shadow: 0 0 20px rgba(0,0,0,1), 0 2px 4px rgba(0,0,0,1);
+    margin-bottom: 4px;
+    transition: opacity 0.5s ease;
+    font-family: var(--font-display);
+    font-weight: 500;
+  }
+  .status-desc {
+    color: var(--bone-dim);
+    font-size: 14px;
+    font-style: italic;
+    line-height: 1.5;
+    text-shadow: 0 1px 6px rgba(0,0,0,1);
+    max-width: 500px;
+    margin: 0 auto;
+    transition: opacity 0.5s ease;
+  }
+
+  .level-marker {
+    position: absolute;
+    left: 16px; top: 50%;
+    transform: translateY(-50%);
+    z-index: 25;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    align-items: center;
+  }
+  .level-marker .roman {
+    color: var(--gold-bright);
+    font-size: 32px;
+    font-weight: 500;
+    text-shadow: 0 0 14px rgba(232, 197, 106, 0.4), 0 1px 0 #000;
+    line-height: 1;
+    font-family: var(--font-display);
+  }
+  .level-marker .of {
+    color: var(--gold-dim);
+    font-size: 9px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+  }
+
+  .torch {
+    position: absolute;
+    z-index: 20;
+    width: 8px; height: 38px;
+    background: linear-gradient(180deg, var(--torch) 0%, var(--blood) 50%, #3A1A10 100%);
+    border-radius: 0 0 3px 3px;
+    box-shadow: 0 0 30px 6px rgba(240, 160, 64, 0.35);
+  }
+  .torch-flame {
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    width: 20px; height: 30px;
+    transform: translateX(-50%);
+    background: radial-gradient(ellipse at center bottom, #FFE080 0%, var(--torch) 35%, rgba(240, 160, 64, 0.4) 60%, transparent 80%);
+    border-radius: 50% 50% 30% 30%;
+    animation: flicker 0.35s infinite alternate;
+    filter: blur(1.5px);
+    pointer-events: none;
+  }
+  .torch-glow {
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    width: 120px; height: 120px;
+    transform: translateX(-50%) translateY(30%);
+    background: radial-gradient(circle, rgba(240, 160, 64, 0.25) 0%, transparent 60%);
+    pointer-events: none;
+    animation: glow 0.7s infinite alternate;
+  }
+  @keyframes flicker {
+    0%   { opacity: 0.85; transform: translateX(-50%) scale(1, 1) rotate(-2deg); }
+    100% { opacity: 1;    transform: translateX(-50%) scale(1.12, 0.92) rotate(2deg); }
+  }
+  @keyframes glow {
+    0%   { opacity: 0.7; }
+    100% { opacity: 1; }
+  }
+
+  .cave-svg {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    z-index: 5;
+  }
+
+  .water-layer {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    z-index: 15;
+    height: 0%;
+    background: linear-gradient(180deg,
+      rgba(107, 180, 212, 0.6) 0%,
+      var(--water-mid) 8%,
+      var(--water-deep) 100%);
+    transition: height 1.6s cubic-bezier(0.4, 0, 0.3, 1);
+    box-shadow: inset 0 6px 30px rgba(0,0,0,0.6), 0 -3px 18px rgba(107, 180, 212, 0.2);
+  }
+  .water-surface {
+    position: absolute;
+    top: -8px; left: 0; width: 100%; height: 12px;
+    overflow: visible;
+  }
+  .water-shimmer {
+    position: absolute;
+    top: 14px;
+    width: 100%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent 0%, rgba(232, 220, 192, 0.4) 50%, transparent 100%);
+    animation: shimmer 4s ease-in-out infinite;
+  }
+  .water-shimmer.s2 {
+    top: 28px;
+    animation-delay: 2s;
+    animation-duration: 5s;
+  }
+  @keyframes shimmer {
+    0%, 100% { opacity: 0.2; transform: translateX(-20%); }
+    50%      { opacity: 0.5; transform: translateX(20%); }
+  }
+
+  .flash-overlay {
+    position: absolute; inset: 0;
+    z-index: 28;
+    pointer-events: none;
+    background: radial-gradient(ellipse at center, rgba(232, 197, 106, 0.35) 0%, transparent 60%);
+    opacity: 0;
+  }
+  .flash-overlay.fire {
+    animation: fireFlash 0.9s ease-out;
+  }
+  @keyframes fireFlash {
+    0%   { opacity: 0; }
+    25%  { opacity: 1; }
+    100% { opacity: 0; }
+  }
+
+  .drip {
+    position: absolute;
+    top: 0;
+    width: 4px; height: 8px;
+    background: linear-gradient(180deg, transparent 0%, rgba(107, 180, 212, 0.7) 40%, var(--water-mid) 100%);
+    border-radius: 50%;
+    animation: drip-fall 3.5s linear infinite;
+    z-index: 12;
+    pointer-events: none;
+  }
+  @keyframes drip-fall {
+    0%   { transform: translateY(-12px); opacity: 0; }
+    10%  { opacity: 1; }
+    90%  { opacity: 1; }
+    100% { transform: translateY(500px); opacity: 0; }
+  }
+
+  .controls-bar {
+    background: linear-gradient(180deg, #0A0705 0%, #1A1410 100%);
+    border-top: 2px solid var(--gold-dim);
+    padding: 18px 24px;
+    display: flex;
+    gap: 14px;
+    align-items: stretch;
+    position: relative;
+  }
+  .controls-bar::before, .controls-bar::after {
+    content: "❖";
+    position: absolute;
+    top: -1px;
+    color: var(--gold);
+    font-size: 12px;
+    line-height: 1;
+    background: var(--stone-mid);
+    padding: 0 6px;
+  }
+  .controls-bar::before { left: 24px; transform: translateY(-50%); }
+  .controls-bar::after  { right: 24px; transform: translateY(-50%); }
+
+  .stone-btn {
+    flex: 1;
+    background: linear-gradient(180deg, #3A2D20 0%, #1F1610 100%);
+    border: 2px solid var(--gold);
+    color: var(--gold-bright);
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 500;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    padding: 18px 18px;
+    cursor: pointer;
+    border-radius: 3px;
+    transition: all 0.18s ease;
+    position: relative;
+    text-shadow: 0 1px 0 #000;
+    box-shadow:
+      inset 0 1px 0 rgba(232, 197, 106, 0.25),
+      inset 0 -2px 6px rgba(0,0,0,0.4),
+      0 2px 0 #000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+  .stone-btn:hover {
+    background: linear-gradient(180deg, #4A3A28 0%, #2A1F15 100%);
+    border-color: var(--gold-bright);
+    color: #FFE8A0;
+    box-shadow:
+      inset 0 1px 0 rgba(232, 197, 106, 0.4),
+      inset 0 -2px 6px rgba(0,0,0,0.4),
+      0 0 18px rgba(232, 197, 106, 0.3),
+      0 2px 0 #000;
+  }
+  .stone-btn:active {
+    transform: translateY(2px);
+    box-shadow:
+      inset 0 1px 0 rgba(232, 197, 106, 0.2),
+      inset 0 -1px 3px rgba(0,0,0,0.4);
+  }
+  .stone-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+    color: var(--gold-dim);
+  }
+  .stone-btn .arrow {
+    font-size: 22px;
+    line-height: 1;
+  }
+
+  .sub-controls {
+    display: flex;
+    gap: 18px;
+    justify-content: center;
+    align-items: center;
+    padding: 10px 24px 16px;
+    background: var(--stone-mid);
+    border-top: 1px solid rgba(201, 160, 74, 0.2);
+    flex-wrap: wrap;
+  }
+  .check-rune {
+    appearance: none;
+    width: 14px; height: 14px;
+    background: var(--stone-deep);
+    border: 1.5px solid var(--gold-dim);
+    border-radius: 2px;
+    cursor: pointer;
+    position: relative;
+    margin: 0;
+  }
+  .check-rune:checked {
+    background: var(--gold);
+    border-color: var(--gold-bright);
+  }
+  .check-rune:checked::after {
+    content: "✦";
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -55%);
+    color: var(--stone-deep);
+    font-size: 11px;
+    line-height: 1;
+  }
+  .rune-label {
+    color: var(--bone-dim);
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    font-family: var(--font-display);
+  }
+  .replay-link {
+    background: none;
+    border: none;
+    color: var(--gold);
+    font-family: var(--font-display);
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 2px;
+    transition: color 0.15s ease;
+  }
+  .replay-link:hover { color: var(--gold-bright); }
+
+  .footer-note {
+    text-align: center;
+    margin-top: 18px;
+    color: #6B5D44;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    font-family: var(--font-display);
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <div class="kael-stage">
+
+    <div class="stage-frame" id="stage-frame">
+
+      <div class="stage-title">
+        <div class="ornament">✦ ❖ ✦</div>
+        Las Cuevas de Kael
+      </div>
+
+      <div class="level-marker">
+        <div class="roman" id="level-roman">0</div>
+        <div class="of">— de VI —</div>
+      </div>
+
+      <svg viewBox="0 0 800 550" preserveAspectRatio="xMidYMid slice" class="cave-svg" aria-hidden="true">
+        <defs>
+          <radialGradient id="wallShade" cx="50%" cy="40%" r="70%">
+            <stop offset="0%" stop-color="#3A2818"/>
+            <stop offset="50%" stop-color="#1F1510"/>
+            <stop offset="100%" stop-color="#0A0705"/>
+          </radialGradient>
+          <linearGradient id="floorShade" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#2A1F15"/>
+            <stop offset="100%" stop-color="#0F0A06"/>
+          </linearGradient>
+        </defs>
+
+        <rect width="800" height="550" fill="url(#wallShade)"/>
+
+        <g stroke="#0A0705" stroke-width="1.5" fill="none" opacity="0.7">
+          <path d="M80,80 L110,130 L95,180 L130,230"/>
+          <path d="M680,60 L660,110 L690,150 L670,200"/>
+          <path d="M340,40 L350,90 L335,130"/>
+          <path d="M520,90 L540,140 L525,190 L545,230"/>
+          <path d="M180,260 L210,310 L195,360"/>
+          <path d="M620,280 L600,330 L625,380"/>
+          <path d="M400,180 L420,230 L405,280 L425,330"/>
+          <path d="M260,400 L280,440"/>
+        </g>
+        <g stroke="#3A2818" stroke-width="0.8" fill="none" opacity="0.5">
+          <path d="M50,200 L80,240 L65,290"/>
+          <path d="M730,180 L700,220 L725,270"/>
+          <path d="M250,150 L270,190"/>
+          <path d="M450,310 L470,360 L455,410"/>
+          <path d="M560,420 L580,460"/>
+          <path d="M150,350 L170,390 L155,430"/>
+        </g>
+
+        <g fill="#0A0705">
+          <path d="M0,0 L0,40 L15,0 Z"/>
+          <path d="M40,0 L40,68 L58,0 Z"/>
+          <path d="M85,0 L85,42 L100,0 Z"/>
+          <path d="M130,0 L130,80 L148,0 Z"/>
+          <path d="M180,0 L180,55 L195,0 Z"/>
+          <path d="M225,0 L225,95 L245,0 Z"/>
+          <path d="M280,0 L280,50 L295,0 Z"/>
+          <path d="M325,0 L325,75 L342,0 Z"/>
+          <path d="M375,0 L375,110 L395,0 Z"/>
+          <path d="M425,0 L425,60 L442,0 Z"/>
+          <path d="M475,0 L475,88 L494,0 Z"/>
+          <path d="M525,0 L525,45 L540,0 Z"/>
+          <path d="M570,0 L570,72 L588,0 Z"/>
+          <path d="M620,0 L620,100 L640,0 Z"/>
+          <path d="M670,0 L670,58 L685,0 Z"/>
+          <path d="M715,0 L715,80 L734,0 Z"/>
+          <path d="M765,0 L765,45 L780,0 Z"/>
+        </g>
+        <g fill="#2A1F15" opacity="0.6">
+          <path d="M44,0 L44,55 L48,5 Z"/>
+          <path d="M134,0 L134,65 L138,8 Z"/>
+          <path d="M229,0 L229,80 L233,10 Z"/>
+          <path d="M379,0 L379,90 L383,8 Z"/>
+          <path d="M479,0 L479,72 L483,10 Z"/>
+          <path d="M624,0 L624,85 L628,10 Z"/>
+          <path d="M719,0 L719,68 L723,8 Z"/>
+        </g>
+
+        <path d="M0,550 L0,475 Q60,470 110,485 Q180,500 250,488 Q340,475 410,490 Q500,500 580,485 Q670,470 740,490 Q780,500 800,485 L800,550 Z"
+              fill="url(#floorShade)" stroke="#000" stroke-width="0.5"/>
+
+        <g fill="#1A1410" stroke="#000" stroke-width="0.5">
+          <path d="M65,488 Q70,450 85,452 Q95,455 90,488 Z"/>
+          <path d="M150,490 Q160,440 180,445 Q195,450 188,490 Z"/>
+          <path d="M280,486 Q290,470 305,475 Q315,480 308,486 Z"/>
+          <path d="M380,490 Q395,440 415,448 Q430,455 423,490 Z"/>
+          <path d="M490,485 Q500,460 515,465 Q525,470 520,485 Z"/>
+          <path d="M580,488 Q595,445 615,452 Q628,460 622,488 Z"/>
+          <path d="M700,486 Q712,465 728,470 Q738,475 732,486 Z"/>
+          <path d="M225,492 Q232,478 244,481 Q252,484 248,492 Z"/>
+          <path d="M450,492 Q458,480 470,483 Q478,486 474,492 Z"/>
+        </g>
+
+        <g transform="translate(680, 110)">
+          <ellipse cx="0" cy="0" rx="55" ry="60" fill="#000"/>
+          <ellipse cx="0" cy="0" rx="42" ry="50" fill="#0A2030"/>
+          <path d="M-30,40 L-30,-15 Q-30,-40 0,-40 Q30,-40 30,-15 L30,40 Z"
+                fill="#1A4A6B" stroke="#C9A04A" stroke-width="2"/>
+          <text y="6" text-anchor="middle" font-family="serif" font-size="12" font-weight="bold" fill="#E8C56A" letter-spacing="2">SALIDA</text>
+          <path d="M-30,40 L-50,80 M-15,40 L-25,90 M0,40 L0,95 M15,40 L25,90 M30,40 L50,80"
+                stroke="#4A9BC4" stroke-width="1" opacity="0.3"/>
+        </g>
+
+        <g transform="translate(90, 460)">
+          <path d="M-26,30 L-26,-15 Q-26,-32 0,-32 Q26,-32 26,-15 L26,30 Z"
+                fill="#000" stroke="#6B4A1A" stroke-width="2"/>
+          <text y="2" text-anchor="middle" font-family="serif" font-size="9" font-weight="bold" fill="#6B4A1A" letter-spacing="1.5">ENTRADA</text>
+        </g>
+
+        <g fill="#3A2818" font-family="serif" font-size="14" opacity="0.5">
+          <text x="220" y="80">ᚱ</text>
+          <text x="380" y="60">ᚦ</text>
+          <text x="500" y="85">ᚷ</text>
+          <text x="120" y="200">ᚨ</text>
+          <text x="700" y="240">ᛁ</text>
+          <text x="330" y="280">ᚺ</text>
+          <text x="460" y="220">ᛏ</text>
+        </g>
+      </svg>
+
+      <div class="torch" style="top: 90px; left: 40px;"><div class="torch-flame"></div><div class="torch-glow"></div></div>
+      <div class="torch" style="top: 90px; right: 40px;"><div class="torch-flame"></div><div class="torch-glow"></div></div>
+      <div class="torch" style="top: 240px; left: 120px; height: 32px;"><div class="torch-flame"></div><div class="torch-glow"></div></div>
+      <div class="torch" style="top: 200px; right: 180px; height: 32px;"><div class="torch-flame"></div><div class="torch-glow"></div></div>
+
+      <div class="drip" style="left: 12%; animation-delay: 0s;"></div>
+      <div class="drip" style="left: 28%; animation-delay: 1.2s;"></div>
+      <div class="drip" style="left: 47%; animation-delay: 2.8s;"></div>
+      <div class="drip" style="left: 63%; animation-delay: 0.6s;"></div>
+      <div class="drip" style="left: 82%; animation-delay: 2.1s;"></div>
+
+      <div class="water-layer" id="water">
+        <div class="water-surface">
+          <svg viewBox="0 0 800 12" preserveAspectRatio="none" style="position: absolute; top: 0; left: 0; width: 100%; height: 12px;">
+            <path d="M0,6 Q50,0 100,6 T200,6 T300,6 T400,6 T500,6 T600,6 T700,6 T800,6 L800,12 L0,12 Z" fill="#2D6B8F"/>
+            <path d="M0,8 Q40,4 80,8 T160,8 T240,8 T320,8 T400,8 T480,8 T560,8 T640,8 T720,8 T800,8 L800,12 L0,12 Z" fill="#1A4A6B" opacity="0.6"/>
+          </svg>
+        </div>
+        <div class="water-shimmer"></div>
+        <div class="water-shimmer s2"></div>
+      </div>
+
+      <div class="vignette"></div>
+      <div class="flash-overlay" id="flash-overlay"></div>
+
+      <div class="status-whisper">
+        <div class="status-name" id="status-name">Seca</div>
+        <div class="status-desc" id="status-desc">El suelo está seco. La cueva permanece accesible y sin obstáculos por el agua.</div>
+      </div>
+    </div>
+
+    <div class="controls-bar">
+      <button id="btn-down" class="stone-btn" aria-label="Bajar el nivel del agua">
+        <span class="arrow">▼</span> Agua baja
+      </button>
+      <button id="btn-up" class="stone-btn" aria-label="Subir el nivel del agua">
+        <span class="arrow">▲</span> Agua sube
+      </button>
+    </div>
+
+    <div class="sub-controls">
+      <label class="rune-label">
+        <input type="checkbox" id="opt-tone" checked class="check-rune"/> Campana
+      </label>
+      <label class="rune-label">
+        <input type="checkbox" id="opt-voice" checked class="check-rune"/> Voz de Kael
+      </label>
+      <button id="btn-replay" class="replay-link" aria-label="Invocar de nuevo el aviso de Kael">↻ Invocar de nuevo</button>
+    </div>
+
+  </div>
+
+  <div class="footer-note">✦ Las Cuevas de Kael — Medidor de la marea ✦</div>
+
+</div>
+
+<script>
+(function() {
+  const LEVELS = [
+    { name: "Seca",            roman: "0",   pct: 0,  desc: "El suelo está seco. La cueva permanece accesible y sin obstáculos por el agua.",          tone: [220, 0.2]  },
+    { name: "Charcos",         roman: "I",   pct: 12, desc: "Comienza a entrar agua en la zona baja. Pequeños charcos en el suelo.",                   tone: [262, 0.24] },
+    { name: "Tobillos",        roman: "II",  pct: 24, desc: "El agua cubre los tobillos. El movimiento en la zona baja se ralentiza.",                 tone: [294, 0.28] },
+    { name: "Rodillas",        roman: "III", pct: 42, desc: "El agua llega a las rodillas. Avanzar cuesta esfuerzo, no se puede correr.",              tone: [330, 0.34] },
+    { name: "Cintura",         roman: "IV",  pct: 58, desc: "El agua a la cintura. Movimiento muy lento, las acciones manuales se vuelven torpes.",    tone: [392, 0.4]  },
+    { name: "Pecho",           roman: "V",   pct: 74, desc: "Agua al pecho. Solo se puede avanzar empujando, o nadando si el techo lo permite.",       tone: [440, 0.48] },
+    { name: "Cripta inundada", roman: "VI",  pct: 90, desc: "Salida casi bloqueada. Si el grupo no está saliendo ya, la misión se considera fallida.", tone: [523, 0.6]  }
+  ];
+
+  let current = 0;
+  let previous = 0;
+  const water = document.getElementById("water");
+  const statusName = document.getElementById("status-name");
+  const statusDesc = document.getElementById("status-desc");
+  const levelRoman = document.getElementById("level-roman");
+  const flashOverlay = document.getElementById("flash-overlay");
+  const optTone = document.getElementById("opt-tone");
+  const optVoice = document.getElementById("opt-voice");
+  const btnUp = document.getElementById("btn-up");
+  const btnDown = document.getElementById("btn-down");
+
+  let audioCtx = null;
+  function getAudio() {
+    if (!audioCtx) {
+      try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+      catch(e) { return null; }
+    }
+    return audioCtx;
+  }
+
+  function playTone(freq, duration) {
+    if (!optTone.checked) return;
+    const ctx = getAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [freq, freq * 1.5].forEach((f, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = i === 0 ? "triangle" : "sine";
+      osc.frequency.value = f;
+      const peak = i === 0 ? 0.2 : 0.09;
+      gain.gain.setValueAtTime(0, now);
+      gain.gain.linearRampToValueAtTime(peak, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.05);
+    });
+  }
+
+  function speak(text) {
+    if (!optVoice.checked) return;
+    if (!("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = "es-ES";
+    utter.rate = 0.9;
+    utter.pitch = 0.75;
+    window.speechSynthesis.speak(utter);
+  }
+
+  function announce(prev, next) {
+    const level = LEVELS[next];
+    let prefix = "Kael habla.";
+    if (next > prev) prefix = "La marea sube.";
+    else if (next < prev) prefix = "Las aguas retroceden.";
+    const message = `${prefix} Nivel ${level.roman}, ${level.name.toLowerCase()}. ${level.desc}`;
+    playTone(level.tone[0], level.tone[1]);
+    setTimeout(() => speak(message), 280);
+  }
+
+  function render(announceCh) {
+    const level = LEVELS[current];
+    water.style.height = level.pct + "%";
+
+    statusName.style.opacity = "0";
+    statusDesc.style.opacity = "0";
+    setTimeout(() => {
+      statusName.textContent = level.name;
+      statusDesc.textContent = level.desc;
+      levelRoman.textContent = level.roman;
+      statusName.style.opacity = "1";
+      statusDesc.style.opacity = "1";
+    }, 400);
+
+    btnDown.disabled = (current === 0);
+    btnUp.disabled = (current === LEVELS.length - 1);
+
+    if (announceCh) {
+      flashOverlay.classList.remove("fire");
+      void flashOverlay.offsetWidth;
+      flashOverlay.classList.add("fire");
+      announce(previous, current);
+    }
+  }
+
+  function setLevel(n, announce) {
+    n = Math.max(0, Math.min(LEVELS.length - 1, n));
+    if (n === current && !announce) return;
+    previous = current;
+    current = n;
+    render(announce);
+  }
+
+  btnUp.addEventListener("click", () => setLevel(current + 1, true));
+  btnDown.addEventListener("click", () => setLevel(current - 1, true));
+  document.getElementById("btn-replay").addEventListener("click", () => {
+    previous = current;
+    render(true);
+  });
+
+  render(false);
+})();
+</script>
+
+</body>
+</html>

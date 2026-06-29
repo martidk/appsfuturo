@@ -1,0 +1,577 @@
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  
+  :root {
+    --bg-1: #0a0a0e;
+    --bg-2: #1a0a14;
+    --color-guia: #4a9eff;
+    --color-asistente: #a78bfa;
+    --color-agente: #ef4444;
+    --accent: var(--color-guia);
+  }
+  
+  body {
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    background: radial-gradient(ellipse at top, var(--bg-2) 0%, var(--bg-1) 70%);
+    color: #fff;
+    min-height: 100vh;
+    padding: 1rem 0.8rem 6rem 0.8rem;
+    overflow-x: hidden;
+  }
+  
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.06;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  
+  .container { position: relative; z-index: 1; max-width: 700px; margin: 0 auto; }
+  
+  /* HEADER */
+  header { text-align: center; margin-bottom: 1.2rem; }
+  header .claqueta { font-size: 2.2rem; display: inline-block; margin-bottom: 0.3rem; }
+  header h1 {
+    font-family: 'Impact', 'Bebas Neue', sans-serif;
+    font-size: 2.2rem;
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    background: linear-gradient(180deg, #ffd700 0%, #ff6b00 60%, #c00 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    transform: skewX(-5deg);
+    line-height: 1;
+  }
+  header p {
+    color: #888;
+    font-size: 0.7rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    margin-top: 0.3rem;
+  }
+  
+  /* TABS */
+  .tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 0.4rem;
+    margin-bottom: 1rem;
+    background: rgba(255,255,255,0.04);
+    padding: 0.4rem;
+    border-radius: 14px;
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+  .tab {
+    background: transparent;
+    border: none;
+    color: #888;
+    font-family: inherit;
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 0.7rem 0.3rem;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    line-height: 1.2;
+  }
+  .tab span { display: block; font-size: 1.2rem; margin-bottom: 0.2rem; }
+  .tab:hover { color: #fff; background: rgba(255,255,255,0.04); }
+  .tab.active {
+    color: #fff;
+    background: linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent) 60%, #000));
+    box-shadow: 0 4px 20px color-mix(in srgb, var(--accent) 35%, transparent);
+  }
+  
+  /* STATUS BAR */
+  .status {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 12px;
+    padding: 0.7rem 1rem;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 3rem;
+    transition: all 0.3s ease;
+  }
+  .status.speaking {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 10%, rgba(255,255,255,0.04));
+    box-shadow: 0 0 30px color-mix(in srgb, var(--accent) 25%, transparent);
+  }
+  .status-icon {
+    font-size: 1.4rem;
+    flex-shrink: 0;
+    transition: transform 0.3s ease;
+  }
+  .status.speaking .status-icon {
+    animation: pulse 0.8s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.15); }
+  }
+  .status-text {
+    font-size: 0.85rem;
+    color: #ccc;
+    line-height: 1.3;
+    flex: 1;
+  }
+  .status-text .meta {
+    display: block;
+    font-size: 0.65rem;
+    color: #666;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 0.15rem;
+  }
+  
+  /* SECTION TITLE */
+  .section-title {
+    font-size: 0.7rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: #666;
+    margin: 1rem 0 0.6rem;
+    padding-left: 0.3rem;
+  }
+  
+  /* SOUND GRID */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.6rem;
+  }
+  @media (min-width: 500px) {
+    .grid { grid-template-columns: repeat(3, 1fr); gap: 0.7rem; }
+  }
+  @media (min-width: 700px) {
+    .grid { grid-template-columns: repeat(4, 1fr); }
+  }
+  
+  .sound-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 14px;
+    padding: 1rem 0.6rem;
+    cursor: pointer;
+    font-family: inherit;
+    color: #fff;
+    transition: all 0.2s ease;
+    min-height: 5.5rem;
+    position: relative;
+    overflow: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .sound-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at center, var(--accent), transparent 70%);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    pointer-events: none;
+  }
+  .sound-btn:hover { border-color: rgba(255,255,255,0.25); transform: translateY(-2px); }
+  .sound-btn:hover::before { opacity: 0.18; }
+  .sound-btn:active { transform: translateY(0) scale(0.96); }
+  .sound-btn.playing {
+    border-color: var(--accent);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 22%, rgba(255,255,255,0.06)), rgba(255,255,255,0.02));
+    box-shadow: 0 0 25px color-mix(in srgb, var(--accent) 35%, transparent);
+  }
+  .sound-btn.playing::before { opacity: 0.3; }
+  
+  .sound-btn .icon { font-size: 1.7rem; line-height: 1; margin-bottom: 0.4rem; position: relative; z-index: 1; }
+  .sound-btn .label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    text-align: center;
+    line-height: 1.15;
+    position: relative;
+    z-index: 1;
+  }
+  
+  /* BOTTOM CONTROLS */
+  .controls {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 0.8rem 0.8rem 1.4rem;
+    background: linear-gradient(180deg, transparent, var(--bg-1) 40%);
+    display: flex;
+    gap: 0.6rem;
+    justify-content: center;
+    z-index: 10;
+  }
+  .ctrl-btn {
+    background: rgba(20,20,20,0.95);
+    border: 1px solid #333;
+    color: #ccc;
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.85rem 1.4rem;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    backdrop-filter: blur(10px);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .ctrl-btn:hover { color: #fff; border-color: #666; }
+  .ctrl-btn:active { transform: scale(0.95); }
+  .ctrl-btn.stop { border-color: #c62828; color: #ef4444; }
+  .ctrl-btn.stop:hover { background: rgba(198,40,40,0.15); }
+  .ctrl-btn.muted { opacity: 0.55; }
+</style>
+
+<div class="container">
+  <header>
+    <div class="claqueta">🎬</div>
+    <h1>SOUNDBOARD ¡ACCIÓN!</h1>
+    <p>Disparador manual · Voz por modo</p>
+  </header>
+  
+  <nav class="tabs">
+    <button class="tab active" data-mode="guia">
+      <span>🗺️</span>
+      Guía
+    </button>
+    <button class="tab" data-mode="asistente">
+      <span>🤝</span>
+      Asistente
+    </button>
+    <button class="tab" data-mode="agente">
+      <span>🤖</span>
+      Agente
+    </button>
+  </nav>
+  
+  <div class="status" id="status">
+    <div class="status-icon" id="statusIcon">🎙️</div>
+    <div class="status-text" id="statusText">
+      <span class="meta">Modo Guía · Listo</span>
+      Toca un botón para reproducir
+    </div>
+  </div>
+  
+  <div class="section-title" id="sectionTitle">Frases del juego</div>
+  <div class="grid" id="grid"></div>
+  
+  <div class="section-title" id="synopsesTitle">🎬  Sinopsis de películas</div>
+  <div class="grid" id="synopsesGrid"></div>
+</div>
+
+<div class="controls">
+  <button class="ctrl-btn stop" id="stopBtn">⏹️ Parar</button>
+  <button class="ctrl-btn" id="muteBtn">🔊 Sonido</button>
+</div>
+
+<script>
+  // ============== SOUNDS DATA ==============
+  const SOUNDS = {
+    guia: [
+      { icon: '⏰', label: 'Tarda mucho', text: 'Os recuerdo que llevamos un buen rato en este turno.' },
+      { icon: '🤐', label: 'Nadie dijo Acción', text: 'Atención. En el último turno nadie ha dicho ¡Acción!' },
+      { icon: '📖', label: 'Sinopsis', text: 'Aquí va la sinopsis de la película.' },
+      { icon: '🔄', label: 'Cambio turno', text: 'Es el turno del siguiente jugador.' },
+      { icon: '🎴', label: 'Robar carta', text: 'Hay que robar una carta del mazo.' },
+      { icon: '⚠️', label: 'Penalización', text: 'Se aplica una penalización al jugador.' },
+      { icon: '🎬', label: 'Nueva ronda', text: 'Comienza una nueva ronda. Preparados.' },
+      { icon: '🏆', label: 'Ganador', text: 'Tenemos ganador de la ronda. Enhorabuena.' },
+      { icon: '📋', label: 'Reglas', text: 'Recordatorio: cada jugador debe gritar acción al colocar una carta del mismo género.' },
+      { icon: '⏸️', label: 'Pausa', text: 'Partida en pausa.' },
+      { icon: '▶️', label: 'Continuar', text: 'Continúa la partida.' },
+      { icon: '🎲', label: 'Reparto', text: 'Reparto inicial de cartas. Cuatro cartas por jugador.' }
+    ],
+    asistente: [
+      { icon: '⏰', label: 'Tarda mucho', text: 'Veo que lleváis un ratito pensando. ¿Necesitáis una pista?' },
+      { icon: '🤐', label: 'Nadie dijo Acción', text: 'Se os ha pasado decir ¡Acción! No pasa nada, la próxima estad atentos.' },
+      { icon: '📖', label: 'Sinopsis', text: 'Os cuento brevemente de qué va esta película.' },
+      { icon: '💡', label: 'Pista', text: 'Os doy una pequeña pista para ayudaros.' },
+      { icon: '👍', label: 'Buena jugada', text: '¡Excelente jugada! Muy bien pensado.' },
+      { icon: '🤝', label: '¿Ayuda?', text: '¿Alguien necesita una mano con el siguiente movimiento?' },
+      { icon: '🎴', label: 'Robar carta', text: 'Os toca robar una carta. ¡A ver qué os sale!' },
+      { icon: '✨', label: 'Recomendación', text: 'Os recomiendo considerar esta opción. Encaja bien con vuestras cartas.' },
+      { icon: '🏆', label: 'Ganador', text: '¡Enhorabuena al ganador de la ronda! Buen trabajo.' },
+      { icon: '🎬', label: 'Nueva ronda', text: 'Empezamos nueva ronda. Mucha suerte a todos.' },
+      { icon: '😊', label: 'Ánimo', text: 'Lo estáis haciendo genial. Seguid así.' },
+      { icon: '🎯', label: 'Concentración', text: 'Un poquito más de concentración y lo bordáis.' }
+    ],
+    agente: [
+      { icon: '⏰', label: 'Tarda mucho', text: 'Esto no es Cannes. ¿Vamos a jugar o esperamos a Scorsese?' },
+      { icon: '🤐', label: 'Nadie dijo Acción', text: 'Increíble. Nadie ha dicho ¡Acción! Eso es una penalización clarísima.' },
+      { icon: '📖', label: 'Sinopsis', text: 'Sinopsis, va. Pero seré breve, que tengo otras películas que ver.' },
+      { icon: '🙄', label: 'Elección dudosa', text: 'Esa elección es... cuestionable. Yo no la habría hecho.' },
+      { icon: '😴', label: 'Aburrimiento', text: 'Bostezo. Pasamos al siguiente, por favor.' },
+      { icon: '🎴', label: 'Robar carta', text: 'Toma una carta. A ver si así espabilas un poco.' },
+      { icon: '🍿', label: 'Spoiler', text: '¿Queréis un spoiler? Os lo cuento todo, sin piedad.' },
+      { icon: '💀', label: 'Veredicto', text: 'Esa película no merece la pena. Siguiente.' },
+      { icon: '🎬', label: 'Nueva ronda', text: 'Nueva ronda. A ver si esta vez me sorprendéis.' },
+      { icon: '🏆', label: 'Ganador', text: 'Bien jugado. Casi a la altura de un crítico de verdad.' },
+      { icon: '🎭', label: 'Crítica', text: 'Permíteme una pequeña crítica constructiva.' },
+      { icon: '⚡', label: 'Atención', text: 'Atención. La cosa se pone interesante.' }
+    ]
+  };
+  
+  // ============== MOVIE SYNOPSES ==============
+  // One-sentence synopsis per movie, written in the tone of each mode
+  const SYNOPSES = {
+    guia: [
+      { icon: '🦇', title: 'El Caballero Oscuro', text: 'Batman se enfrenta al Joker en una espiral de caos que pone a Gotham al borde del colapso.' },
+      { icon: '🚗', title: 'Mad Max', text: 'En un desierto postapocalíptico, Max ayuda a una guerrera a huir de un tirano con sus prisioneras.' },
+      { icon: '🍑', title: 'Call Me By Your Name', text: 'Un verano italiano cambia para siempre a un adolescente que se enamora del estudiante de su padre.' },
+      { icon: '🌊', title: 'Lo Imposible', text: 'Una familia de vacaciones en Tailandia lucha por reencontrarse tras el tsunami de 2004.' },
+      { icon: '👻', title: 'Scary Movie', text: 'Parodia desternillante de las películas de terror adolescente de los años noventa.' },
+      { icon: '🐪', title: '8 Apellidos Marroquíes', text: 'Una marroquí en Sevilla y su prometido andaluz fingen ser musulmanes practicantes ante su familia.' },
+      { icon: '🕯️', title: 'El Exorcista', text: 'Una niña de doce años sufre una posesión demoníaca y dos sacerdotes intentan salvarla.' },
+      { icon: '⛪', title: 'La Monja', text: 'Un cura y una novicia investigan el suicidio de una monja en un monasterio rumano lleno de mal.' }
+    ],
+    asistente: [
+      { icon: '💣', title: 'Misión Imposible', text: 'Ethan Hunt vuelve a poner el cuerpo en peligro para detener una amenaza global. Acción pura y trepidante.' },
+      { icon: '🔫', title: 'John Wick', text: 'Un asesino retirado vuelve a la acción cuando le matan al perro que le regaló su mujer fallecida.' },
+      { icon: '🪶', title: 'Forrest Gump', text: 'La vida de un hombre con corazón puro que vive sin quererlo los grandes momentos de la historia de Estados Unidos.' },
+      { icon: '🚂', title: 'La Vida es Bella', text: 'Un padre italiano usa su imaginación para proteger a su hijo del horror de un campo de concentración.' },
+      { icon: '🎉', title: 'Superbad', text: 'Tres amigos viven una noche disparatada intentando llegar a la fiesta del año antes de empezar la universidad.' },
+      { icon: '👨‍👧‍👦', title: 'Padre No Hay Más Que 1', text: 'Un padre acomodado se queda solo al cargo de sus cinco hijos y descubre lo difícil que es el día a día.' },
+      { icon: '🎈', title: 'It', text: 'Un grupo de niños se enfrenta a un payaso aterrador que despierta cada veintisiete años en su pueblo.' },
+      { icon: '🔻', title: 'Hereditary', text: 'Tras la muerte de la abuela, una familia descubre un legado oscuro y siniestro que la persigue sin tregua.' }
+    ],
+    agente: [
+      { icon: '💊', title: 'Matrix', text: 'Un programador descubre que la realidad es una simulación y se une a la rebelión humana. Cine que cambió el cine.' },
+      { icon: '🏙️', title: 'Heat', text: 'Un policía y un atracador profesional se persiguen, se respetan y comparten la mejor escena de Pacino y De Niro juntos.' },
+      { icon: '🎞️', title: 'Cinema Paradiso', text: 'Un cineasta recuerda su infancia en un pueblo siciliano y al proyeccionista que le enseñó a amar el cine. Una joya.' },
+      { icon: '🌹', title: 'El Padrino', text: 'La saga de los Corleone y cómo el poder se hereda como una maldición. Cine en estado puro.' },
+      { icon: '🎳', title: 'El Gran Lebowski', text: 'Un hippie californiano se ve metido en una trama absurda de secuestros y boleras. Los Coen en su mejor versión.' },
+      { icon: '🗼', title: 'Amélie', text: 'Una camarera parisina decide cambiar la vida de los demás con pequeñas obras de bondad. Pura magia francesa.' },
+      { icon: '🩸', title: 'El Resplandor', text: 'Un escritor se hunde en la locura en un hotel aislado en la nieve. Kubrick haciendo terror psicológico del bueno.' },
+      { icon: '👁️', title: 'Get Out', text: 'Un joven negro visita a la familia de su novia blanca y descubre algo mucho peor que un suegro racista.' }
+    ]
+  };
+  
+  // Voice profile per mode (rate + pitch differentiate the "personas")
+  const VOICE = {
+    guia:      { rate: 1.0,  pitch: 1.0,  sfx: 'neutral' },
+    asistente: { rate: 1.0,  pitch: 1.15, sfx: 'warm' },
+    agente:    { rate: 1.05, pitch: 0.82, sfx: 'robotic' }
+  };
+  
+  const MODE_LABELS = {
+    guia: 'Modo Guía',
+    asistente: 'Modo Asistente',
+    agente: 'Modo Agente · CINEMA-IA'
+  };
+  
+  // ============== STATE ==============
+  let currentMode = 'guia';
+  let audioMuted = false;
+  let audioCtx = null;
+  let preferredVoice = null;
+  let currentBtn = null;
+  
+  // ============== AUDIO ==============
+  function initAudio() {
+    if (!audioCtx) {
+      try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) {}
+    }
+    if ('speechSynthesis' in window) {
+      const loadVoices = () => {
+        const voices = speechSynthesis.getVoices();
+        preferredVoice = voices.find(v => v.lang === 'es-ES')
+          || voices.find(v => v.lang.startsWith('es')) || null;
+      };
+      loadVoices();
+      if (speechSynthesis.onvoiceschanged !== undefined) {
+        speechSynthesis.onvoiceschanged = loadVoices;
+      }
+    }
+  }
+  
+  function tone(f, d, type='sine', v=0.12, dl=0) {
+    if (audioMuted || !audioCtx) return;
+    const t = audioCtx.currentTime + dl;
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(v, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + d);
+    o.connect(g).connect(audioCtx.destination);
+    o.start(t); o.stop(t + d);
+  }
+  
+  // Mode-specific intro chirps
+  const INTRO_SFX = {
+    neutral: () => { tone(660, 0.06, 'sine', 0.08); tone(880, 0.1, 'sine', 0.08, 0.05); },
+    warm:    () => { tone(523, 0.08, 'sine', 0.08); tone(784, 0.12, 'sine', 0.08, 0.06); tone(1046, 0.15, 'sine', 0.06, 0.12); },
+    robotic: () => { tone(220, 0.05, 'square', 0.06); tone(440, 0.08, 'square', 0.08, 0.05); tone(330, 0.1, 'square', 0.05, 0.13); }
+  };
+  
+  function speakLine(text, modeKey) {
+    return new Promise(resolve => {
+      if (audioMuted || !('speechSynthesis' in window)) {
+        // Audio off — still simulate timing so UI feedback matches
+        setTimeout(resolve, Math.max(600, text.length * 50));
+        return;
+      }
+      speechSynthesis.cancel();
+      const v = VOICE[modeKey];
+      INTRO_SFX[v.sfx]();
+      
+      // Small delay so the SFX is heard before voice
+      setTimeout(() => {
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'es-ES';
+        u.rate = v.rate;
+        u.pitch = v.pitch;
+        u.volume = 1.0;
+        if (preferredVoice) u.voice = preferredVoice;
+        u.onend = resolve;
+        u.onerror = resolve;
+        speechSynthesis.speak(u);
+      }, 250);
+    });
+  }
+  
+  function stopSpeech() {
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    if (currentBtn) {
+      currentBtn.classList.remove('playing');
+      currentBtn = null;
+    }
+    updateStatus(false);
+  }
+  
+  // ============== ELEMENTS ==============
+  const gridEl = document.getElementById('grid');
+  const statusEl = document.getElementById('status');
+  const statusTextEl = document.getElementById('statusText');
+  const statusIconEl = document.getElementById('statusIcon');
+  const sectionTitleEl = document.getElementById('sectionTitle');
+  const muteBtn = document.getElementById('muteBtn');
+  const stopBtn = document.getElementById('stopBtn');
+  
+  // ============== RENDER ==============
+  function setAccentColor(mode) {
+    const colors = { guia: '#4a9eff', asistente: '#a78bfa', agente: '#ef4444' };
+    document.documentElement.style.setProperty('--accent', colors[mode]);
+  }
+  
+  function renderGrid(mode) {
+    // Render game phrase buttons
+    gridEl.innerHTML = '';
+    SOUNDS[mode].forEach((sound, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'sound-btn';
+      btn.innerHTML = `
+        <div class="icon">${sound.icon}</div>
+        <div class="label">${sound.label}</div>
+      `;
+      btn.addEventListener('click', () => playSound(sound, btn));
+      gridEl.appendChild(btn);
+    });
+    sectionTitleEl.textContent = `Frases del ${MODE_LABELS[mode]}`;
+    
+    // Render movie synopsis buttons for this mode
+    const synopsesGridEl = document.getElementById('synopsesGrid');
+    synopsesGridEl.innerHTML = '';
+    SYNOPSES[mode].forEach((movie) => {
+      const btn = document.createElement('button');
+      btn.className = 'sound-btn movie-btn';
+      btn.innerHTML = `
+        <div class="icon">${movie.icon}</div>
+        <div class="label">${movie.title}</div>
+      `;
+      btn.addEventListener('click', () => playSound({ icon: movie.icon, label: movie.title, text: movie.text }, btn));
+      synopsesGridEl.appendChild(btn);
+    });
+  }
+  
+  function updateStatus(speaking, sound = null) {
+    if (speaking && sound) {
+      statusEl.classList.add('speaking');
+      statusIconEl.textContent = sound.icon;
+      statusTextEl.innerHTML = `<span class="meta">${MODE_LABELS[currentMode]} · reproduciendo</span>"${sound.text}"`;
+    } else {
+      statusEl.classList.remove('speaking');
+      statusIconEl.textContent = '🎙️';
+      statusTextEl.innerHTML = `<span class="meta">${MODE_LABELS[currentMode]} · Listo</span>Toca un botón para reproducir`;
+    }
+  }
+  
+  async function playSound(sound, btn) {
+    initAudio();
+    // Stop any current playback
+    if (currentBtn) {
+      currentBtn.classList.remove('playing');
+    }
+    speechSynthesis.cancel && speechSynthesis.cancel();
+    
+    currentBtn = btn;
+    btn.classList.add('playing');
+    updateStatus(true, sound);
+    
+    await speakLine(sound.text, currentMode);
+    
+    // Only clear if THIS button is still the active one
+    if (currentBtn === btn) {
+      btn.classList.remove('playing');
+      currentBtn = null;
+      updateStatus(false);
+    }
+  }
+  
+  // ============== TAB SWITCHING ==============
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      const mode = tab.dataset.mode;
+      if (mode === currentMode) return;
+      
+      // Update active tab
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      
+      // Stop any current playback
+      stopSpeech();
+      
+      currentMode = mode;
+      setAccentColor(mode);
+      renderGrid(mode);
+      updateStatus(false);
+    });
+  });
+  
+  // ============== CONTROLS ==============
+  stopBtn.addEventListener('click', stopSpeech);
+  
+  muteBtn.addEventListener('click', () => {
+    audioMuted = !audioMuted;
+    if (audioMuted) {
+      stopSpeech();
+      muteBtn.textContent = '🔇 Silenciado';
+      muteBtn.classList.add('muted');
+    } else {
+      muteBtn.textContent = '🔊 Sonido';
+      muteBtn.classList.remove('muted');
+    }
+  });
+  
+  // ============== INIT ==============
+  setAccentColor('guia');
+  renderGrid('guia');
+</script>

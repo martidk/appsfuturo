@@ -1,0 +1,561 @@
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --color-accion: #f5c042;
+    --color-drama: #43a047;
+    --color-comedia: #1e40af;
+    --color-terror: #c62828;
+  }
+  html, body { width: 100%; height: 100%; }
+  body { font-family: 'Helvetica Neue', Arial, sans-serif; background: #000; color: #fff; overflow: hidden; }
+  body::before {
+    content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 100; opacity: 0.08;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  #app { width: 100vw; height: 100vh; position: relative; display: flex; align-items: center; justify-content: center; }
+  .stage { position: relative; background: #000; container-type: size; container-name: stage; }
+  @media (max-aspect-ratio: 16/9) { .stage { width: 100vw; height: calc(100vw * 9 / 16); } }
+  @media (min-aspect-ratio: 16/9) { .stage { height: 100vh; width: calc(100vh * 16 / 9); } }
+  
+  .mode-selection { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(ellipse at center, #1a0a0a 0%, #000 70%); padding: 4%; transition: opacity 0.6s ease; }
+  .mode-selection.hidden { opacity: 0; pointer-events: none; }
+  .mini-logo { text-align: center; margin-bottom: 3%; }
+  .mini-logo .claqueta { font-size: 4cqw; display: inline-block; }
+  .mini-logo h1 { font-family: 'Impact', 'Bebas Neue', sans-serif; font-size: 6cqw; font-weight: 900; letter-spacing: 0.05em; background: linear-gradient(180deg, #ffd700 0%, #ff6b00 60%, #c00 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; transform: skewX(-5deg); line-height: 0.9; }
+  .mode-question { text-align: center; margin-bottom: 5%; }
+  .mode-question h2 { font-size: 2.5cqw; font-weight: 300; margin-bottom: 0.8%; }
+  .mode-question p { color: #888; font-size: 1.1cqw; letter-spacing: 0.2em; text-transform: uppercase; }
+  .modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2cqw; width: 90%; max-width: 1400px; }
+  .mode-card { background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01)); border: 2px solid rgba(255,255,255,0.1); border-radius: 16px; padding: 4% 2%; cursor: pointer; transition: all 0.3s ease; text-align: center; position: relative; overflow: hidden; }
+  .mode-card::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at center top, var(--accent), transparent 70%); opacity: 0; transition: opacity 0.3s ease; pointer-events: none; }
+  .mode-card[data-mode="guia"] { --accent: rgba(100, 200, 255, 0.15); }
+  .mode-card[data-mode="asistente"] { --accent: rgba(150, 100, 255, 0.18); }
+  .mode-card[data-mode="agente"] { --accent: rgba(255, 100, 100, 0.18); }
+  .mode-card:hover { transform: translateY(-8px); border-color: rgba(255,255,255,0.3); box-shadow: 0 20px 60px rgba(0,0,0,0.5); }
+  .mode-card:hover::before { opacity: 1; }
+  .mode-icon { font-size: 4.5cqw; margin-bottom: 2%; line-height: 1; }
+  .mode-card h3 { font-family: 'Impact', 'Bebas Neue', sans-serif; font-size: 2.8cqw; font-weight: 900; letter-spacing: 0.05em; margin-bottom: 2%; background: linear-gradient(180deg, #fff 0%, #999 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .mode-card p { color: #ccc; font-size: 1.05cqw; line-height: 1.5; margin-bottom: 3%; min-height: 4.5cqw; }
+  .mode-tag { display: inline-block; padding: 0.7% 1.5%; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.15); border-radius: 999px; font-size: 0.85cqw; color: #aaa; letter-spacing: 0.15em; text-transform: uppercase; }
+  
+  .loading-screen { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(ellipse at center, #1a0a0a 0%, #000 70%); transition: opacity 0.8s ease; opacity: 0; pointer-events: none; }
+  .loading-screen.active { opacity: 1; pointer-events: auto; }
+  .loading-screen.hidden { opacity: 0; pointer-events: none; }
+  .title-logo { text-align: center; margin-bottom: 4%; }
+  .title-logo .claqueta { font-size: 5cqw; margin-bottom: 1%; display: inline-block; animation: clap 2s ease-in-out infinite; }
+  @keyframes clap { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+  .title-logo h1 { font-family: 'Impact', sans-serif; font-size: 9cqw; font-weight: 900; letter-spacing: 0.05em; background: linear-gradient(180deg, #ffd700 0%, #ff6b00 60%, #c00 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; text-shadow: 0 0 60px rgba(255, 140, 0, 0.4); line-height: 0.9; transform: skewX(-5deg); }
+  .title-logo .subtitle { font-size: 1.4cqw; color: #aaa; letter-spacing: 0.4em; margin-top: 1%; text-transform: uppercase; }
+  .mode-badge-loading { display: inline-block; margin-top: 1.5%; padding: 0.5% 1.5%; border-radius: 999px; font-size: 1cqw; letter-spacing: 0.2em; text-transform: uppercase; border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.04); }
+  .progress-container { width: 55%; max-width: 900px; margin-top: 5%; }
+  .status-message { font-size: 1.5cqw; text-align: center; margin-bottom: 2%; min-height: 2cqw; font-weight: 300; transition: opacity 0.3s ease; }
+  .status-message .dot-anim::after { content: ''; display: inline-block; width: 1.5em; text-align: left; animation: dots 1.5s steps(4, end) infinite; }
+  @keyframes dots { 0% { content: ''; } 25% { content: '.'; } 50% { content: '..'; } 75% { content: '...'; } 100% { content: ''; } }
+  .progress-bar-wrap { width: 100%; height: 6px; background: rgba(255,255,255,0.08); border-radius: 999px; overflow: hidden; }
+  .progress-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #ff6b00, #ffd700, #ff6b00); background-size: 200% 100%; border-radius: 999px; box-shadow: 0 0 20px rgba(255, 140, 0, 0.6); transition: width 0.4s ease-out; animation: shimmer 2s linear infinite; }
+  @keyframes shimmer { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
+  .progress-percent { text-align: center; font-size: 1.1cqw; color: #ffd700; margin-top: 1.5%; letter-spacing: 0.1em; }
+  
+  .cartelera { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 2.5% 3%; opacity: 0; pointer-events: none; transition: opacity 1s ease; background: radial-gradient(ellipse at top, #1a0505 0%, #000 70%); }
+  .cartelera.visible { opacity: 1; pointer-events: auto; }
+  .cartelera-header { text-align: center; margin-bottom: 1.5%; position: relative; }
+  .cartelera-header h2 { font-family: 'Impact', sans-serif; font-size: 3.5cqw; font-weight: 900; letter-spacing: 0.08em; background: linear-gradient(180deg, #ffd700 0%, #ff6b00 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; line-height: 1; }
+  .cartelera-header p { color: #888; font-size: 0.95cqw; letter-spacing: 0.3em; margin-top: 0.3%; text-transform: uppercase; }
+  .mode-indicator { position: absolute; top: 0.5%; left: 0; padding: 0.5% 1.2%; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.15); border-radius: 999px; font-size: 0.85cqw; letter-spacing: 0.15em; text-transform: uppercase; color: #aaa; }
+  .assistant-tip { background: linear-gradient(90deg, rgba(150,100,255,0.15), rgba(100,150,255,0.1)); border: 1px solid rgba(150,120,255,0.3); border-radius: 8px; padding: 0.7% 2%; margin: 0 auto 1.5% auto; max-width: 70%; text-align: center; font-size: 1cqw; color: #d9c8ff; display: none; }
+  .assistant-tip.visible { display: block; animation: slideDown 0.6s ease-out; }
+  @keyframes slideDown { from { opacity: 0; transform: translateY(-15px); } to { opacity: 1; transform: translateY(0); } }
+  
+  .genre-grid { flex: 1; display: grid; grid-template-columns: repeat(4, auto); gap: 1% 2.5%; justify-content: center; align-content: center; }
+  .genre-column { display: flex; flex-direction: column; gap: 1cqh; }
+  .genre-label { text-align: center; padding: 0.6cqh 0; border-radius: 6px; font-weight: 900; font-size: 1.3cqw; letter-spacing: 0.2em; text-transform: uppercase; font-family: 'Impact', sans-serif; }
+  .genre-label.accion { background: var(--color-accion); color: #000; }
+  .genre-label.drama { background: var(--color-drama); color: #fff; }
+  .genre-label.comedia { background: var(--color-comedia); color: #fff; }
+  .genre-label.terror { background: var(--color-terror); color: #fff; }
+  .genre-label.accion::before { content: '💥  '; }
+  .genre-label.drama::before { content: '❤️‍🩹  '; }
+  .genre-label.comedia::before { content: '😂  '; }
+  .genre-label.terror::before { content: '💀  '; }
+  .posters-pair { display: flex; flex-direction: column; gap: 1.5cqh; }
+  
+  .poster { position: relative; border-radius: 10px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,0.6), 0 0 0 2px rgba(255,255,255,0.05); transform: scale(0.85) translateY(15px); opacity: 0; transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.6s ease, box-shadow 0.3s ease; cursor: pointer; aspect-ratio: 2 / 3; height: 36cqh; width: auto; }
+  .poster svg { display: block; width: 100%; height: 100%; transition: filter 0.5s ease; }
+  .poster .poster-title { transition: opacity 0.3s ease; }
+  .cartelera.visible .poster { transform: scale(1) translateY(0); opacity: 1; }
+  .genre-column:nth-child(1) .poster:nth-child(1) { transition-delay: 0.2s; }
+  .genre-column:nth-child(1) .poster:nth-child(2) { transition-delay: 0.3s; }
+  .genre-column:nth-child(2) .poster:nth-child(1) { transition-delay: 0.4s; }
+  .genre-column:nth-child(2) .poster:nth-child(2) { transition-delay: 0.5s; }
+  .genre-column:nth-child(3) .poster:nth-child(1) { transition-delay: 0.6s; }
+  .genre-column:nth-child(3) .poster:nth-child(2) { transition-delay: 0.7s; }
+  .genre-column:nth-child(4) .poster:nth-child(1) { transition-delay: 0.8s; }
+  .genre-column:nth-child(4) .poster:nth-child(2) { transition-delay: 0.9s; }
+  .poster-title { position: absolute; bottom: 0; left: 0; right: 0; padding: 6% 4%; background: linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.7) 30%, rgba(0,0,0,0.95) 100%); color: #fff; font-weight: 900; font-size: 1cqw; letter-spacing: 0.05em; text-transform: uppercase; text-align: center; line-height: 1.1; font-family: 'Impact', sans-serif; }
+  .poster.vetoed { box-shadow: 0 8px 24px rgba(0,0,0,0.7), 0 0 0 4px #c62828; }
+  .poster.vetoed svg { filter: grayscale(0.9) brightness(0.4); }
+  .poster.vetoed .poster-title { opacity: 0.45; }
+  .poster .veto-mark { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 5cqw; background: rgba(15,0,0,0.5); opacity: 0; pointer-events: none; transition: opacity 0.35s ease, transform 0.35s ease; transform: scale(0.6); z-index: 5; }
+  .poster.vetoed .veto-mark { opacity: 1; transform: scale(1); }
+  .poster .save-mark { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 5cqw; pointer-events: none; opacity: 0; z-index: 6; }
+  .poster.saving .save-mark { animation: save-pop 0.9s ease-out; }
+  @keyframes save-pop { 0% { opacity: 0; transform: scale(0.3) rotate(-15deg); } 30% { opacity: 1; transform: scale(1.3); } 100% { opacity: 0; transform: scale(2.4) rotate(10deg); } }
+  .poster.recommended { box-shadow: 0 8px 24px rgba(0,0,0,0.6), 0 0 0 3px #a78bfa, 0 0 30px rgba(167,139,250,0.4); animation: gentle-glow 2.8s ease-in-out infinite; }
+  .poster.recommended.vetoed { animation: none; box-shadow: 0 8px 24px rgba(0,0,0,0.7), 0 0 0 4px #c62828; }
+  @keyframes gentle-glow { 0%, 100% { box-shadow: 0 8px 24px rgba(0,0,0,0.6), 0 0 0 3px #a78bfa, 0 0 25px rgba(167,139,250,0.4); } 50% { box-shadow: 0 8px 24px rgba(0,0,0,0.6), 0 0 0 3px #c4b5fd, 0 0 45px rgba(167,139,250,0.7); } }
+  .recommendation-badge { position: absolute; top: 3%; right: 3%; background: linear-gradient(135deg, #a78bfa, #7c3aed); color: #fff; padding: 0.3cqh 0.6cqw; border-radius: 999px; font-size: 0.65cqw; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; z-index: 4; }
+  
+  .agent-panel { position: absolute; bottom: 2%; left: 2%; display: none; align-items: flex-end; gap: 1cqw; z-index: 50; max-width: 40%; }
+  .agent-panel.visible { display: flex; animation: slideUpAgent 0.6s ease-out; }
+  @keyframes slideUpAgent { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+  .agent-avatar { width: 4.5cqw; height: 4.5cqw; min-width: 60px; min-height: 60px; border-radius: 50%; background: linear-gradient(135deg, #c62828, #6a0dad); display: flex; align-items: center; justify-content: center; font-size: 2.2cqw; box-shadow: 0 8px 30px rgba(198,40,40,0.4); border: 3px solid rgba(255,255,255,0.15); flex-shrink: 0; position: relative; }
+  .agent-avatar.speaking { animation: speak-pulse 0.4s ease-in-out infinite; }
+  @keyframes speak-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+  .agent-avatar::after { content: ''; position: absolute; bottom: 5%; right: 5%; width: 22%; height: 22%; background: #4ade80; border-radius: 50%; border: 2px solid #000; animation: pulse-dot 1.6s ease-in-out infinite; }
+  @keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+  .agent-speech { background: linear-gradient(180deg, rgba(40,20,40,0.95), rgba(25,15,30,0.95)); border: 1px solid rgba(255,255,255,0.15); border-radius: 14px; padding: 1cqh 1.5cqw; min-width: 16cqw; position: relative; }
+  .agent-speech::before { content: ''; position: absolute; left: -10px; bottom: 1.5cqw; width: 0; height: 0; border: 10px solid transparent; border-right-color: rgba(40,20,40,0.95); border-left: 0; }
+  .agent-name { font-size: 0.75cqw; color: #f5c042; letter-spacing: 0.2em; text-transform: uppercase; font-weight: 700; margin-bottom: 0.4cqh; }
+  .agent-text { font-size: 1cqw; line-height: 1.4; font-weight: 300; min-height: 1.4em; }
+  
+  .controls { position: absolute; bottom: 1.5%; right: 2%; display: flex; gap: 0.8cqw; z-index: 60; }
+  .ctrl-btn { color: #888; font-size: 0.8cqw; letter-spacing: 0.15em; text-transform: uppercase; padding: 0.5cqh 1.1cqw; border: 1px solid #333; border-radius: 4px; background: rgba(0,0,0,0.5); cursor: pointer; transition: all 0.2s ease; font-family: inherit; }
+  .ctrl-btn:hover { color: #fff; border-color: #666; background: rgba(40,40,40,0.7); }
+  .ctrl-btn.muted { color: #555; border-color: #2a2a2a; }
+</style>
+
+<div id="app"><div class="stage">
+  <div class="mode-selection" id="modeSelection">
+    <div class="mini-logo"><div class="claqueta">🎬</div><h1>¡ACCIÓN!</h1></div>
+    <div class="mode-question"><h2>¿Qué papel tendrá la tele esta partida?</h2><p>Elige cómo participa la tecnología</p></div>
+    <div class="modes">
+      <div class="mode-card" data-mode="guia"><div class="mode-icon">1️⃣</div><h3>Modo 1</h3><p>La tele muestra la cartelera. Vosotros tomáis todas las decisiones del juego.</p></div>
+      <div class="mode-card" data-mode="asistente"><div class="mode-icon">2️⃣</div><h3>Modo 2</h3><p>La tele os ayuda con sugerencias y consejos. La decisión sigue siendo vuestra.</p></div>
+      <div class="mode-card" data-mode="agente"><div class="mode-icon">3️⃣</div><h3>Modo 3</h3><p>Un personaje virtual juega con vosotros, opina y veta películas por su cuenta.</p></div>
+    </div>
+  </div>
+  
+  <div class="loading-screen" id="loading">
+    <div class="title-logo"><div class="claqueta">🎬</div><h1>¡ACCIÓN!</h1><div class="subtitle">El juego de cartas de cine</div><div class="mode-badge-loading" id="modeBadgeLoading"></div></div>
+    <div class="progress-container"><div class="status-message" id="status">Iniciando proyector<span class="dot-anim"></span></div><div class="progress-bar-wrap"><div class="progress-bar-fill" id="bar"></div></div><div class="progress-percent" id="percent">0%</div></div>
+  </div>
+  
+  <div class="cartelera" id="cartelera">
+    <div class="cartelera-header"><div class="mode-indicator" id="modeIndicator"></div><h2>Cartelera de esta noche</h2><p>Elegid vuestra sesión</p></div>
+    <div class="assistant-tip" id="assistantTip"></div>
+    <div class="genre-grid">
+      <div class="genre-column"><div class="genre-label accion">Acción</div><div class="posters-pair"><div class="poster" data-slot="0"></div><div class="poster" data-slot="1"></div></div></div>
+      <div class="genre-column"><div class="genre-label drama">Drama</div><div class="posters-pair"><div class="poster" data-slot="2"></div><div class="poster" data-slot="3"></div></div></div>
+      <div class="genre-column"><div class="genre-label comedia">Comedia</div><div class="posters-pair"><div class="poster" data-slot="4"></div><div class="poster" data-slot="5"></div></div></div>
+      <div class="genre-column"><div class="genre-label terror">Terror</div><div class="posters-pair"><div class="poster" data-slot="6"></div><div class="poster" data-slot="7"></div></div></div>
+    </div>
+    <div class="agent-panel" id="agentPanel"><div class="agent-avatar" id="agentAvatar">🤖</div><div class="agent-speech"><div class="agent-name">CINEMA-IA</div><div class="agent-text" id="agentText"></div></div></div>
+    <div class="controls"><button class="ctrl-btn" id="muteBtn">🔊 Sonido</button><button class="ctrl-btn" id="changeModeBtn">↻ Cambiar modo</button></div>
+  </div>
+</div></div>
+
+<script>
+// Compact poster builder: each poster gets a themed gradient + a big emoji as iconic visual
+function makePoster(emoji, bg, accent) {
+  return `<svg viewBox="0 0 200 300" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="gr${Math.random().toString(36).slice(2,8)}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${bg[0]}"/><stop offset="1" stop-color="${bg[1]}"/></linearGradient></defs><rect width="200" height="300" fill="${bg[0]}"/><rect width="200" height="300" fill="url(#gradient)" opacity="0.7"/><circle cx="100" cy="130" r="80" fill="${accent}" opacity="0.25"/><text x="100" y="175" text-anchor="middle" font-size="110" style="filter:drop-shadow(0 4px 12px rgba(0,0,0,0.5))">${emoji}</text></svg>`;
+}
+
+// Each entry is [title, emoji, [bg-top, bg-bottom], accent]
+const MOVIES = {
+  guia: [
+    ['El Caballero Oscuro',   '🦇', ['#1a1a2e', '#000'],     '#ffcc00'],
+    ['Mad Max',               '🚗', ['#ff6b00', '#3d1810'],  '#ffd700'],
+    ['Call Me By Your Name',  '🍑', ['#f4d35e', '#83b692'],  '#ff9e80'],
+    ['Lo Imposible',          '🌊', ['#1a3a52', '#013a63'],  '#ffffff'],
+    ['Scary Movie',           '👻', ['#6a0dad', '#1a0033'],  '#ffd700'],
+    ['8 Apellidos Marroquíes','🐪', ['#f4a261', '#264653'],  '#ffd166'],
+    ['El Exorcista',          '🕯️', ['#1a1a1a', '#3d3326'],  '#ffd966'],
+    ['La Monja',              '⛪', ['#3d2a3d', '#0a0510'],  '#e8e0d0']
+  ],
+  asistente: [
+    ['Misión Imposible',      '💣', ['#0a0a2e', '#1a1530'],  '#ff6b00'],
+    ['John Wick',             '🔫', ['#0a0014', '#000'],     '#ff0080'],
+    ['Forrest Gump',          '🪶', ['#7ec8e3', '#dde8a3'],  '#ffffff'],
+    ['La Vida es Bella',      '🚂', ['#d4a574', '#3d2818'],  '#ffe9a3'],
+    ['Superbad',              '🎉', ['#ff6b00', '#ff3366'],  '#ffd700'],
+    ['Padre No Hay Más Que 1','👨‍👧‍👦', ['#ffd166', '#293241'], '#ffe600'],
+    ['It',                    '🎈', ['#1a0a0a', '#000'],     '#c1272d'],
+    ['Hereditary',            '🔻', ['#3a2a1a', '#0a0805'],  '#a07040']
+  ],
+  agente: [
+    ['Matrix',                '💊', ['#000', '#001a00'],     '#00ff41'],
+    ['Heat',                  '🏙️', ['#1a1832', '#0a0a14'],  '#ff6b35'],
+    ['Cinema Paradiso',       '🎞️', ['#8a6840', '#2a1810'],  '#ffe9a3'],
+    ['El Padrino',            '🌹', ['#3a2618', '#0a0805'],  '#ffd700'],
+    ['El Gran Lebowski',      '🎳', ['#ff00aa', '#ffaa00'],  '#00aaff'],
+    ['Amélie',                '🗼', ['#4a7a5a', '#3a2820'],  '#c14820'],
+    ['El Resplandor',         '🩸', ['#c14820', '#1a0f08'],  '#8b0000'],
+    ['Get Out',               '👁️', ['#2a1a3a', '#0a0510'],  '#ffffff']
+  ]
+};
+
+const MODE_DATA = {
+  asistente: {
+    recommendedTitles: ['Forrest Gump', 'It'],
+    intro: 'Buenas noches. He revisado vuestros perfiles.',
+    tip: 'Según vuestros gustos, hoy os recomiendo estas dos. Una para emocionar y una para asustar.'
+  },
+  agente: {
+    script: [
+      { wait: 1500, type: 'speak', text: 'A ver qué tenemos en cartelera esta noche...' },
+      { wait: 1200, type: 'speak', text: 'Mmm. Get Out es brillante, pero ya todos la hemos visto. La veto.' },
+      { wait: 400, type: 'veto', title: 'Get Out' },
+      { wait: 1000, type: 'speak', text: 'Y El Padrino... un monumento, pero hoy es demasiado larga.' },
+      { wait: 400, type: 'veto', title: 'El Padrino' },
+      { wait: 1000, type: 'speak', text: 'En cambio, Cinema Paradiso es cine puro. Una gran candidata.' },
+      { wait: 1000, type: 'speak', text: 'Y Matrix... ciencia ficción que envejece como un buen vino.' },
+      { wait: 1000, type: 'speak', text: 'Vale, he hecho mi parte. Ahora elegid vosotros entre el resto.' }
+    ]
+  }
+};
+
+const LOADING_MESSAGES = {
+  guia: ['Iniciando proyector','Cargando cartelera','Preparando la proyección','Ajustando el sonido envolvente','Atenuando las luces','Calentando las palomitas','¡Que empiece la función!'],
+  asistente: ['Analizando vuestros perfiles','Consultando gustos cinéfilos','Buscando en Filmaffinity','Cruzando con Rotten Tomatoes','Calculando recomendaciones','Preparando los consejos','¡Recomendaciones listas!'],
+  agente: ['Despertando a CINEMA-IA','Cargando opiniones cinéfilas','Calibrando criterio de gusto','Activando modo crítico','Afilando los vetos','Preparando comentarios punzantes','CINEMA-IA está listo']
+};
+
+const MODE_LABELS = { guia: '1️⃣ Modo 1', asistente: '2️⃣ Modo 2', agente: '3️⃣ Modo 3' };
+
+// =============== AUDIO ===============
+let audioCtx = null, audioMuted = false, preferredVoice = null;
+
+function initAudio() {
+  if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){} }
+  if ('speechSynthesis' in window) {
+    const loadVoices = () => {
+      const voices = speechSynthesis.getVoices();
+      preferredVoice = voices.find(v => v.lang === 'es-ES') || voices.find(v => v.lang.startsWith('es')) || null;
+    };
+    loadVoices();
+    if (speechSynthesis.onvoiceschanged !== undefined) speechSynthesis.onvoiceschanged = loadVoices;
+  }
+}
+
+function speak(text, opts={}) {
+  return new Promise(resolve => {
+    if (audioMuted || !('speechSynthesis' in window)) { resolve(); return; }
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'es-ES';
+    u.rate = opts.rate || 1.0;
+    u.pitch = opts.pitch || 1.0;
+    if (preferredVoice) u.voice = preferredVoice;
+    u.onend = resolve; u.onerror = resolve;
+    if (opts.onAvatar) {
+      const av = document.getElementById('agentAvatar');
+      u.onstart = () => av && av.classList.add('speaking');
+      const origEnd = u.onend;
+      u.onend = () => { av && av.classList.remove('speaking'); origEnd(); };
+    }
+    speechSynthesis.speak(u);
+  });
+}
+
+function stopSpeech() {
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  const av = document.getElementById('agentAvatar');
+  av && av.classList.remove('speaking');
+}
+
+function tone(f, d, t='sine', v=0.15, dl=0) {
+  if (audioMuted || !audioCtx) return;
+  const tm = audioCtx.currentTime + dl;
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.type = t; o.frequency.value = f;
+  g.gain.setValueAtTime(v, tm);
+  g.gain.exponentialRampToValueAtTime(0.001, tm + d);
+  o.connect(g).connect(audioCtx.destination);
+  o.start(tm); o.stop(tm + d);
+}
+
+function slide(f0, f1, d, t='sawtooth', v=0.12, dl=0) {
+  if (audioMuted || !audioCtx) return;
+  const tm = audioCtx.currentTime + dl;
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.type = t;
+  o.frequency.setValueAtTime(f0, tm);
+  o.frequency.exponentialRampToValueAtTime(Math.max(1, f1), tm + d);
+  g.gain.setValueAtTime(v, tm);
+  g.gain.exponentialRampToValueAtTime(0.001, tm + d);
+  o.connect(g).connect(audioCtx.destination);
+  o.start(tm); o.stop(tm + d);
+}
+
+const SFX = {
+  modeSelect() { tone(600, 0.08, 'sine', 0.1); tone(900, 0.14, 'sine', 0.1, 0.08); },
+  veto() { slide(280, 70, 0.32, 'sawtooth', 0.14); tone(120, 0.15, 'square', 0.06, 0.05); },
+  save() { tone(523, 0.12, 'sine', 0.1); tone(659, 0.12, 'sine', 0.1, 0.08); tone(784, 0.22, 'sine', 0.12, 0.16); },
+  reveal() { slide(220, 880, 0.5, 'sine', 0.09); tone(880, 0.3, 'sine', 0.06, 0.45); tone(1320, 0.3, 'sine', 0.05, 0.5); },
+  agentBoot() { tone(440, 0.08, 'square', 0.08); tone(660, 0.08, 'square', 0.08, 0.1); tone(880, 0.14, 'square', 0.09, 0.2); tone(1100, 0.18, 'sine', 0.07, 0.35); },
+  recommend() { tone(1200, 0.12, 'sine', 0.07); tone(1600, 0.18, 'sine', 0.07, 0.08); tone(2000, 0.15, 'sine', 0.05, 0.16); },
+  assistantHello() { tone(660, 0.1, 'sine', 0.09); tone(880, 0.15, 'sine', 0.09, 0.08); }
+};
+
+function toggleMute() {
+  audioMuted = !audioMuted;
+  if (audioMuted) stopSpeech();
+  const btn = document.getElementById('muteBtn');
+  if (audioMuted) { btn.textContent = '🔇 Silenciado'; btn.classList.add('muted'); }
+  else { btn.textContent = '🔊 Sonido'; btn.classList.remove('muted'); }
+}
+
+// =============== STATE ===============
+const STATE = { mode: null };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// =============== ELEMENTS ===============
+const $ = id => document.getElementById(id);
+const modeSelectionEl = $('modeSelection');
+const loadingEl = $('loading');
+const carteleraEl = $('cartelera');
+const statusEl = $('status');
+const barEl = $('bar');
+const percentEl = $('percent');
+const modeBadgeLoadingEl = $('modeBadgeLoading');
+const modeIndicatorEl = $('modeIndicator');
+const assistantTipEl = $('assistantTip');
+const agentPanelEl = $('agentPanel');
+const agentTextEl = $('agentText');
+
+// =============== HELPERS ===============
+function findPoster(title) {
+  return Array.from(document.querySelectorAll('.poster')).find(p => p.dataset.title === title);
+}
+
+function clearAllVetoes() {
+  document.querySelectorAll('.poster').forEach(p => {
+    p.classList.remove('vetoed', 'saving', 'recommended');
+    const b = p.querySelector('.recommendation-badge');
+    if (b) b.remove();
+  });
+}
+
+function loadMoviesForMode(mode) {
+  const movies = MOVIES[mode];
+  document.querySelectorAll('.poster').forEach((poster, i) => {
+    const [title, emoji, bg, accent] = movies[i];
+    poster.dataset.title = title;
+    
+    const vetoMark = poster.querySelector('.veto-mark');
+    const saveMark = poster.querySelector('.save-mark');
+    poster.innerHTML = '';
+    
+    // Build SVG with themed gradient
+    const gid = 'g' + i + '_' + mode;
+    const svg = `<svg viewBox="0 0 200 300" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${bg[0]}"/><stop offset="1" stop-color="${bg[1]}"/></linearGradient><radialGradient id="${gid}r" cx="50%" cy="40%"><stop offset="0" stop-color="${accent}" stop-opacity="0.35"/><stop offset="1" stop-color="${accent}" stop-opacity="0"/></radialGradient></defs><rect width="200" height="300" fill="url(#${gid})"/><rect width="200" height="300" fill="url(#${gid}r)"/><text x="100" y="170" text-anchor="middle" font-size="110" style="filter:drop-shadow(0 4px 14px rgba(0,0,0,0.6))">${emoji}</text></svg>`;
+    poster.insertAdjacentHTML('afterbegin', svg);
+    
+    const titleDiv = document.createElement('div');
+    titleDiv.className = 'poster-title';
+    titleDiv.textContent = title;
+    poster.appendChild(titleDiv);
+    
+    if (vetoMark) poster.appendChild(vetoMark);
+    if (saveMark) poster.appendChild(saveMark);
+  });
+}
+
+function updateStatus(msg) {
+  statusEl.style.opacity = '0';
+  setTimeout(() => {
+    statusEl.innerHTML = msg + '<span class="dot-anim"></span>';
+    statusEl.style.opacity = '1';
+  }, 200);
+}
+
+function speakAndType(el, text, opts={}) {
+  return new Promise(async resolve => {
+    el.textContent = '';
+    const useSpeech = !audioMuted && 'speechSynthesis' in window;
+    if (!useSpeech) {
+      let i = 0;
+      const iv = setInterval(() => {
+        if (i >= text.length) { clearInterval(iv); setTimeout(resolve, 400); return; }
+        el.textContent += text[i++];
+      }, 30);
+      return;
+    }
+    const typeSpeed = Math.max(20, (text.length / 14) * 1000 / text.length);
+    let i = 0;
+    const iv = setInterval(() => {
+      if (i >= text.length) { clearInterval(iv); return; }
+      el.textContent += text[i++];
+    }, typeSpeed);
+    await speak(text, { ...opts, onAvatar: true });
+    clearInterval(iv);
+    el.textContent = text;
+    await sleep(200);
+    resolve();
+  });
+}
+
+// =============== MODE SELECTION ===============
+document.querySelectorAll('.mode-card').forEach(card => {
+  card.addEventListener('click', () => {
+    initAudio();
+    SFX.modeSelect();
+    STATE.mode = card.dataset.mode;
+    loadMoviesForMode(STATE.mode);
+    startLoading();
+  });
+});
+
+// =============== LOADING ===============
+let msgInterval, progressInterval;
+const TOTAL_DURATION = 9000;
+
+function startLoading() {
+  clearAllVetoes();
+  assistantTipEl.classList.remove('visible');
+  agentPanelEl.classList.remove('visible');
+  barEl.style.width = '0%';
+  percentEl.textContent = '0%';
+  stopSpeech();
+  
+  modeBadgeLoadingEl.textContent = MODE_LABELS[STATE.mode];
+  modeIndicatorEl.textContent = MODE_LABELS[STATE.mode];
+  
+  modeSelectionEl.classList.add('hidden');
+  carteleraEl.classList.remove('visible');
+  setTimeout(() => loadingEl.classList.add('active'), 100);
+  
+  const messages = LOADING_MESSAGES[STATE.mode];
+  const startTime = Date.now();
+  let i = 0;
+  updateStatus(messages[0]);
+  
+  msgInterval = setInterval(() => {
+    i++;
+    if (i < messages.length) updateStatus(messages[i]);
+    else clearInterval(msgInterval);
+  }, TOTAL_DURATION / messages.length);
+  
+  progressInterval = setInterval(() => {
+    const elapsed = Date.now() - startTime;
+    const pct = Math.min(100, (elapsed / TOTAL_DURATION) * 100);
+    barEl.style.width = pct + '%';
+    percentEl.textContent = Math.floor(pct) + '%';
+    if (pct >= 100) {
+      clearInterval(progressInterval);
+      setTimeout(showCartelera, 500);
+    }
+  }, 50);
+}
+
+function showCartelera() {
+  loadingEl.classList.remove('active');
+  loadingEl.classList.add('hidden');
+  setTimeout(() => {
+    carteleraEl.classList.add('visible');
+    SFX.reveal();
+    setTimeout(() => {
+      if (STATE.mode === 'asistente') startAssistantMode();
+      if (STATE.mode === 'agente') startAgentMode();
+    }, 1400);
+  }, 400);
+}
+
+// =============== ASSISTANT ===============
+async function startAssistantMode() {
+  const data = MODE_DATA.asistente;
+  SFX.assistantHello();
+  await sleep(400);
+  await speak(data.intro, { rate: 1.0, pitch: 1.1 });
+  
+  assistantTipEl.textContent = '💡 ' + data.tip;
+  assistantTipEl.classList.add('visible');
+  
+  for (const title of data.recommendedTitles) {
+    const poster = findPoster(title);
+    if (poster) {
+      poster.classList.add('recommended');
+      const badge = document.createElement('div');
+      badge.className = 'recommendation-badge';
+      badge.textContent = '✨ Recomendada';
+      poster.appendChild(badge);
+      SFX.recommend();
+      await sleep(500);
+    }
+  }
+  await speak(data.tip, { rate: 1.0, pitch: 1.1 });
+}
+
+// =============== AGENT ===============
+let agentCancelled = false;
+
+async function startAgentMode() {
+  agentPanelEl.classList.add('visible');
+  agentTextEl.textContent = '';
+  SFX.agentBoot();
+  agentCancelled = false;
+  
+  for (const step of MODE_DATA.agente.script) {
+    if (agentCancelled) break;
+    await sleep(step.wait);
+    if (agentCancelled) break;
+    
+    if (step.type === 'speak') {
+      await speakAndType(agentTextEl, step.text, { rate: 1.0, pitch: 0.85 });
+    } else if (step.type === 'veto') {
+      const poster = findPoster(step.title);
+      if (poster && !poster.classList.contains('vetoed')) {
+        poster.classList.add('vetoed');
+        SFX.veto();
+      }
+    }
+  }
+}
+
+function stopAgent() {
+  agentCancelled = true;
+  stopSpeech();
+}
+
+// =============== POSTER INTERACTIONS ===============
+document.querySelectorAll('.poster').forEach(poster => {
+  const vetoMark = document.createElement('div');
+  vetoMark.className = 'veto-mark';
+  vetoMark.textContent = '⛔️';
+  poster.appendChild(vetoMark);
+  
+  const saveMark = document.createElement('div');
+  saveMark.className = 'save-mark';
+  saveMark.textContent = '🛟';
+  poster.appendChild(saveMark);
+  
+  poster.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (poster.classList.contains('vetoed')) {
+      poster.classList.remove('vetoed');
+      poster.classList.add('saving');
+      SFX.save();
+      setTimeout(() => poster.classList.remove('saving'), 900);
+    } else {
+      poster.classList.add('vetoed');
+      SFX.veto();
+    }
+  });
+});
+
+// =============== CONTROLS ===============
+$('muteBtn').addEventListener('click', toggleMute);
+$('changeModeBtn').addEventListener('click', () => {
+  stopAgent();
+  clearInterval(msgInterval);
+  clearInterval(progressInterval);
+  clearAllVetoes();
+  assistantTipEl.classList.remove('visible');
+  agentPanelEl.classList.remove('visible');
+  agentTextEl.textContent = '';
+  carteleraEl.classList.remove('visible');
+  loadingEl.classList.remove('active');
+  loadingEl.classList.add('hidden');
+  setTimeout(() => modeSelectionEl.classList.remove('hidden'), 600);
+});
+</script>
